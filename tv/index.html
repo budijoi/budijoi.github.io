@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>TVRadioID | dari apahudi untuk negeri</title>
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root{--bg:#0f172a;--text:#f1f5f9;--muted:#94a3b8;--accent:#22d3ee;--accent2:#818cf8}
+    *{box-sizing:border-box;margin:0;padding:0}
+    html{scroll-behavior:smooth}
+    body{min-height:100vh;font-family:"Plus Jakarta Sans",system-ui,sans-serif;color:var(--text);background:var(--bg);display:flex;flex-direction:column;position:relative;isolation:isolate;overflow-x:hidden}
+    body::before{content:"";position:fixed;inset:-20%;z-index:-2;pointer-events:none;
+      background:radial-gradient(ellipse 45% 40% at 15% 12%,rgba(34,211,238,.22),transparent 70%),
+                 radial-gradient(ellipse 45% 40% at 85% 18%,rgba(129,140,248,.20),transparent 70%),
+                 radial-gradient(ellipse 50% 45% at 50% 100%,rgba(244,114,182,.12),transparent 70%);
+      animation:aurora 16s ease-in-out infinite alternate}
+    body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.22;
+      background-image:linear-gradient(rgba(148,163,184,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(148,163,184,.10) 1px,transparent 1px);
+      background-size:48px 48px;
+      -webkit-mask-image:linear-gradient(to bottom,#000,transparent 75%);mask-image:linear-gradient(to bottom,#000,transparent 75%)}
+    @keyframes aurora{0%{transform:translate3d(-2%,-1%,0) scale(1)}100%{transform:translate3d(3%,2%,0) scale(1.08)}}
+    .wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2.5rem 1.25rem 2rem;text-align:center}
+    .brand{display:inline-flex;align-items:center;gap:.6rem;margin-bottom:.35rem;font-size:clamp(2.2rem,6vw,3.4rem);font-weight:800;letter-spacing:-.035em;line-height:1}
+    .brand > span:not(.live-pill){background:linear-gradient(100deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+    .live-pill{display:inline-flex;align-items:center;align-self:center;gap:.35rem;padding:.3rem .6rem;border-radius:999px;border:1px solid rgba(34,211,238,.35);background:rgba(34,211,238,.10);color:var(--accent);font-size:.62rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+    .live-pill::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent);animation:pulse 1.8s ease-in-out infinite}
+    @keyframes pulse{50%{opacity:.35;transform:scale(.8)}}
+    .tagline{color:var(--muted);font-size:1rem;margin-bottom:2rem;letter-spacing:.01em}
+    .country-box{width:100%;max-width:560px;margin-bottom:1.6rem;padding:1.15rem 1.2rem;border-radius:22px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 18px 50px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.12);text-align:left}
+    .box-head{display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin-bottom:.85rem}
+    .box-title{font-size:.74rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+    .box-badge{padding:.25rem .6rem;border-radius:999px;background:rgba(129,140,248,.14);border:1px solid rgba(129,140,248,.3);color:var(--accent2);font-size:.68rem;font-weight:700;white-space:nowrap}
+    .field-label{display:block;font-size:.82rem;color:var(--muted);margin-bottom:.5rem;font-weight:600}
+    .theme-select-home{width:100%;padding:.72rem .85rem;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(15,23,42,.55);color:var(--text);font:inherit;font-size:.92rem;margin-bottom:.95rem;cursor:pointer;transition:border-color .2s ease,box-shadow .2s ease}
+    .theme-select-home:focus{outline:none;border-color:rgba(34,211,238,.6);box-shadow:0 0 0 4px rgba(34,211,238,.12)}
+    .country-toggle{width:100%;padding:.8rem .9rem;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(15,23,42,.55);color:var(--text);font:inherit;font-size:.92rem;text-align:left;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:.5rem;transition:border-color .2s ease,background .2s ease}
+    .country-toggle::after{content:"▾";color:var(--accent);transition:transform .2s ease}
+    .country-toggle[aria-expanded="true"]::after{transform:rotate(180deg)}
+    .country-toggle:hover,.country-toggle:focus-visible{border-color:rgba(34,211,238,.5);background:rgba(34,211,238,.08);outline:none}
+    .country-panel{margin-top:.6rem;border:1px solid rgba(255,255,255,.12);border-radius:14px;background:rgba(15,23,42,.72);overflow:hidden;animation:reveal .2s ease}
+    .country-panel[hidden]{display:none}
+    @keyframes reveal{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+    .country-search{width:100%;padding:.7rem .85rem;border:0;border-bottom:1px solid rgba(255,255,255,.1);background:transparent;color:var(--text);font:inherit;font-size:.9rem}
+    .country-search:focus{outline:none;background:rgba(255,255,255,.03)}
+    .country-actions{display:flex;gap:.9rem;padding:.55rem .8rem;border-bottom:1px solid rgba(255,255,255,.08)}
+    .country-actions button{background:none;border:0;color:var(--accent);font:inherit;font-size:.78rem;cursor:pointer;padding:.15rem 0}
+    .country-actions button:hover{text-decoration:underline}
+    .country-list{max-height:220px;overflow:auto;padding:.35rem .5rem}
+    .country-item{display:flex;align-items:center;gap:.55rem;padding:.4rem .35rem;font-size:.88rem;cursor:pointer;border-radius:8px}
+    .country-item:hover{background:rgba(255,255,255,.05)}
+    .country-item input{accent-color:var(--accent);width:15px;height:15px}
+    .country-count{margin-left:auto;color:var(--muted);font-size:.75rem}
+    .choices{display:grid;grid-template-columns:repeat(2,minmax(140px,220px));gap:1.25rem;width:100%;max-width:480px}
+    .choice{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.7rem;padding:2.3rem 1.5rem 1.9rem;border-radius:26px;text-decoration:none;color:var(--text);background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 12px 40px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.12);transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s ease,border-color .25s ease;overflow:hidden;cursor:pointer}
+    .choice::after{content:"";position:absolute;inset:-60% -30%;background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.14) 50%,transparent 58%);transform:translateX(-45%);transition:transform .55s ease;pointer-events:none}
+    .choice:hover::after,.choice:focus-visible::after{transform:translateX(45%)}
+    .choice:hover,.choice:focus-visible{transform:translateY(-6px);border-color:rgba(34,211,238,.55);box-shadow:0 20px 50px rgba(34,211,238,.18), inset 0 1px 0 rgba(255,255,255,.2);outline:none}
+    .choice .icon{width:76px;height:76px;border-radius:22px;display:flex;align-items:center;justify-content:center;font-size:2.35rem;background:linear-gradient(135deg,rgba(34,211,238,.26),rgba(129,140,248,.20));border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.18);transition:transform .25s ease}
+    .choice[data-mode="radio"] .icon{background:linear-gradient(135deg,rgba(244,114,182,.24),rgba(251,191,36,.18))}
+    .choice:hover .icon{transform:scale(1.08) rotate(-3deg)}
+    .choice .label{font-size:1.4rem;font-weight:800;letter-spacing:-.01em}
+    .choice .sub{font-size:.82rem;color:var(--muted)}
+    .choice .hint{font-size:.66rem;color:var(--muted);opacity:.75}
+    footer{padding:1.25rem 1rem 1.5rem;text-align:center}
+    .footer-pill{display:inline-block;padding:.55rem 1rem;border-radius:999px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:var(--muted);font-size:.78rem}
+    @media (max-width:420px){.choices{grid-template-columns:1fr;max-width:280px}.choice{padding:1.9rem 1.25rem 1.6rem}.country-box{padding:1rem}}
+    @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+    body[data-theme="win11"]{--bg:#f3f3f3;--text:#1a1a1a;--muted:#5c5c5c;--accent:#0078d4;--accent2:#005a9e}
+    body[data-theme="mac"]{--bg:#f5f5f7;--text:#1d1d1f;--muted:#6e6e73;--accent:#007aff;--accent2:#5856d6}
+    body[data-theme="ubuntu"]{--bg:#2c2c2c;--text:#f7f7f7;--muted:#b0b0b0;--accent:#e95420;--accent2:#77216f}
+    body[data-theme="minimalis"]{--bg:#ffffff;--text:#111;--muted:#666;--accent:#111;--accent2:#444}
+    body[data-theme="win11"],body[data-theme="mac"],body[data-theme="minimalis"]{background:var(--bg)}
+    body:not([data-theme="dark"])::before{opacity:.18}
+    body[data-theme="minimalis"]::before,body[data-theme="minimalis"]::after{display:none}
+    body[data-theme="win11"] .choice,body[data-theme="mac"] .choice,body[data-theme="minimalis"] .choice,body[data-theme="win11"] .country-box,body[data-theme="mac"] .country-box,body[data-theme="minimalis"] .country-box{background:rgba(255,255,255,.9);color:var(--text);border-color:rgba(0,0,0,.1)}
+    body[data-theme="win11"] .theme-select-home,body[data-theme="win11"] .country-toggle,body[data-theme="win11"] .country-search,body[data-theme="win11"] .country-panel,
+    body[data-theme="mac"] .theme-select-home,body[data-theme="mac"] .country-toggle,body[data-theme="mac"] .country-search,body[data-theme="mac"] .country-panel,
+    body[data-theme="minimalis"] .theme-select-home,body[data-theme="minimalis"] .country-toggle,body[data-theme="minimalis"] .country-search,body[data-theme="minimalis"] .country-panel{background:#fff;color:var(--text);border-color:rgba(0,0,0,.12)}
+    body[data-theme="ubuntu"] .choice,body[data-theme="ubuntu"] .country-box{background:rgba(59,59,59,.8);border-color:rgba(255,255,255,.12)}
+    body[data-theme="minimalis"] .choice{box-shadow:none}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="brand">TV<span>Radio</span>ID <span class="live-pill">Live</span></div>
+    <p class="tagline">dari apahudi untuk negeri</p>
+    <div class="country-box">
+      <div class="box-head">
+        <span class="box-title">Pengaturan cepat</span>
+        <span class="box-badge" id="total-badge">6.921 kanal</span>
+      </div>
+      <label class="field-label" for="theme-select">Tema UI</label>
+      <select class="theme-select-home" id="theme-select">
+        <option value="dark">Default Gelap</option>
+        <option value="win11">Windows 11</option>
+        <option value="mac">Mac OS Tahoe</option>
+        <option value="ubuntu">Ubuntu 26</option>
+        <option value="minimalis">Minimalis</option>
+      </select>
+      <label class="field-label" for="country-toggle">Negara kanal TV / Radio (bisa lebih dari satu)</label>
+      <button type="button" class="country-toggle" id="country-toggle" aria-expanded="false" aria-controls="country-panel">Semua Negara</button>
+      <div class="country-panel" id="country-panel" hidden>
+        <input type="search" class="country-search" id="country-search" placeholder="Cari negara…" aria-label="Cari negara" />
+        <div class="country-actions">
+          <button type="button" id="country-all">Pilih semua tampil</button>
+          <button type="button" id="country-none">Hapus semua</button>
+        </div>
+        <div class="country-list" id="country-list"></div>
+      </div>
+    </div>
+    <div class="choices" role="navigation" aria-label="Pilih mode">
+      <a class="choice" id="go-tv" href="tv.html" data-mode="tv">
+        <div class="icon" aria-hidden="true">📺</div>
+        <div class="label">TV</div>
+        <div class="sub">Tonton channel TV</div>
+        <div class="hint">Fullscreen · remote ready</div>
+      </a>
+      <a class="choice" id="go-radio" href="radio.html" data-mode="radio">
+        <div class="icon" aria-hidden="true">📻</div>
+        <div class="label">RADIO</div>
+        <div class="sub">Dengarkan radio</div>
+        <div class="hint" id="type-breakdown">4.218 TV + 2.703 radio</div>
+      </a>
+    </div>
+  </main>
+  <footer><span class="footer-pill">RadioTV v.1.0 · dibuat oleh ApahUdi · 2026</span></footer>
+  <script src="stations-data.js?v=8"></script>
+  <script>
+  (() => {
+    const storeGet = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
+    const storeSet = (key, value) => { try { localStorage.setItem(key, String(value)); } catch { /* ignore */ } };
+
+    const themeSelect = document.getElementById('theme-select');
+    function applyTheme(t,save){ t=['dark','win11','mac','ubuntu','minimalis'].includes(t)?t:'dark'; document.body.dataset.theme=t; if(themeSelect) themeSelect.value=t; if(save) storeSet('tvradio_theme',t) }
+    applyTheme(storeGet('tvradio_theme')||'dark',false);
+    if(themeSelect) themeSelect.addEventListener('change',()=>applyTheme(themeSelect.value,true));
+
+    const toggle = document.getElementById('country-toggle');
+    const panel = document.getElementById('country-panel');
+    const search = document.getElementById('country-search');
+    const list = document.getElementById('country-list');
+    const btnAll = document.getElementById('country-all');
+    const btnNone = document.getElementById('country-none');
+    const tv = document.getElementById('go-tv');
+    const radio = document.getElementById('go-radio');
+    const data = Array.isArray(window.STATIONS_DATA) ? window.STATIONS_DATA : [];
+    const totalBadge = document.getElementById('total-badge');
+    const breakdown = document.getElementById('type-breakdown');
+    if (totalBadge && data.length) totalBadge.textContent = data.length.toLocaleString('id-ID') + ' kanal';
+    if (breakdown && data.length) {
+      const tvCount = data.filter(s => s.type === 'tv').length;
+      breakdown.textContent = `${tvCount.toLocaleString('id-ID')} TV + ${(data.length - tvCount).toLocaleString('id-ID')} radio`;
+    }
+    const names = new Intl.DisplayNames(['id'], { type: 'region' });
+    const counts = new Map();
+    data.forEach(s => { const c = String(s.country||'').toUpperCase(); if (/^[A-Z]{2}$/.test(c)) counts.set(c, (counts.get(c)||0)+1); });
+    const entries = Array.from(counts.entries()).map(([code,n]) => {
+      let name = code; try { name = names.of(code) || code; } catch {}
+      return {code, name, n};
+    }).sort((a,b)=>a.name.localeCompare(b.name,'id'));
+    let selected = [];
+    try {
+      const stored = storeGet('tvradio_country');
+      selected = stored === null ? ['ID'] : stored.split(',').map(s=>s.trim().toUpperCase()).filter(Boolean);
+    } catch { selected = ['ID']; }
+
+    function renderList() {
+      const q = (search.value || '').toLowerCase().trim();
+      list.innerHTML = '';
+      const frag = document.createDocumentFragment();
+      entries.filter(e => !q || e.name.toLowerCase().includes(q) || e.code.toLowerCase().includes(q)).forEach(e => {
+        const lab = document.createElement('label');
+        lab.className = 'country-item';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox'; cb.value = e.code; cb.checked = selected.includes(e.code);
+        cb.addEventListener('change', () => {
+          if (cb.checked) { if (!selected.includes(e.code)) selected.push(e.code); }
+          else selected = selected.filter(x => x !== e.code);
+          updateLinks();
+        });
+        const span = document.createElement('span');
+        span.textContent = e.name;
+        const num = document.createElement('span');
+        num.className = 'country-count';
+        num.textContent = e.n;
+        lab.append(cb, span, num);
+        frag.appendChild(lab);
+      });
+      list.appendChild(frag);
+    }
+    function updateLinks() {
+      const val = selected.join(',');
+      toggle.textContent = selected.length ? `${selected.length} negara dipilih` : 'Semua Negara';
+      const q = selected.length ? `?country=${encodeURIComponent(val)}` : '';
+      tv.href = 'tv.html' + q;
+      radio.href = 'radio.html' + q;
+      storeSet('tvradio_country', val);
+    }
+    function setPanel(open) {
+      panel.hidden = !open;
+      toggle.setAttribute('aria-expanded', String(open));
+      if (open) { search.focus(); renderList(); }
+    }
+    toggle.addEventListener('click', () => setPanel(panel.hidden));
+    document.addEventListener('click', (e) => {
+      if (!panel.hidden && !e.target.closest('.country-box')) setPanel(false);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !panel.hidden) { setPanel(false); toggle.focus(); }
+    });
+    search.addEventListener('input', renderList);
+    btnAll.addEventListener('click', () => {
+      const q = (search.value || '').toLowerCase().trim();
+      entries.filter(e => !q || e.name.toLowerCase().includes(q) || e.code.toLowerCase().includes(q)).forEach(e => { if (!selected.includes(e.code)) selected.push(e.code); });
+      renderList(); updateLinks();
+    });
+    btnNone.addEventListener('click', () => { selected = []; renderList(); updateLinks(); });
+    renderList();
+    updateLinks();
+  })();
+  </script>
+</body>
+</html>
