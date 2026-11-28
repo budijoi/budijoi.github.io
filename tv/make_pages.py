@@ -55,6 +55,14 @@ TV_CONTROLS = '''        <div class="sort-group" id="sort-group" role="group" ar
           </select>
         </label>'''
 
+TV_MODE_SWITCH = '''<a href="radio.html" class="mode-switch-btn" id="tv-to-radio" aria-label="Pindah ke mode Radio" title="Pindah ke mode Radio">
+          <span aria-hidden="true">📻</span> TV → Radio
+        </a>'''
+
+RADIO_MODE_SWITCH = '''<a href="tv.html" class="mode-switch-btn" id="radio-to-tv" aria-label="Pindah ke mode TV" title="Pindah ke mode TV">
+          <span aria-hidden="true">📺</span> Radio → TV
+        </a>'''
+
 TEMPLATE = '''<!DOCTYPE html>
 <html lang="id">
 <head>
@@ -63,7 +71,7 @@ TEMPLATE = '''<!DOCTYPE html>
   <title>{title} | TVRadioID</title>
   <meta name="description" content="{description}" />
   <meta name="theme-color" content="#0f172a" />
-  <link rel="stylesheet" href="style.css?v=41" />
+  <link rel="stylesheet" href="style.css?v=42" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
@@ -72,18 +80,18 @@ TEMPLATE = '''<!DOCTYPE html>
   <script>try{{var t=localStorage.getItem('tvradio_theme');if(t)document.body.dataset.theme=t}}catch(e){{}}</script>
   <header class="header">
     <div class="container nav">
-      <a href="index.html" class="brand" aria-label="TVRadioID — dari apahudi untuk negeri">
+      <a href="index.html" class="brand" aria-label="TVRadioID — Gratis 100%">
         <span class="logo">TV<span>Radio</span>ID</span>
-        <span class="tagline">dari apahudi untuk negeri</span>
+        <span class="tagline">Gratis 100%</span>
       </a>
       <div class="nav-right">
+        {mode_switch}
         <button type="button" class="donate-btn" id="donate-btn" aria-label="Donasi via DANA" title="Donasi via DANA">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.6-4.8-9.5-9.1A5.7 5.7 0 0 1 12 5.5a5.7 5.7 0 0 1 9.5 6.4C19.6 16.2 12 21 12 21z"/></svg>
         </button>
         <button type="button" class="settings-btn" id="settings-fab" aria-label="Pengaturan" aria-expanded="false" aria-controls="settings-panel" title="Pengaturan">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M19.14 12.94a7.43 7.43 0 0 0 .05-.94 7.43 7.43 0 0 0-.05-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.28 7.28 0 0 0-1.63-.94l-.36-2.54A.5.5 0 0 0 13.88 2h-3.76a.5.5 0 0 0-.5.42l-.36 2.54c-.59.23-1.14.54-1.63.94l-2.39-.96a.5.5 0 0 0-.61.22L2.71 8.48a.5.5 0 0 0 .12.64l2.03 1.58a7.43 7.43 0 0 0-.05.94 7.43 7.43 0 0 0 .05.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .61.22l2.39-.96c.49.4 1.04.71 1.63.94l.36 2.54a.5.5 0 0 0 .5.42h3.76a.5.5 0 0 0 .5-.42l.36-2.54c.59-.23 1.14-.54 1.63-.94l2.39.96a.5.5 0 0 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.5A3.5 3.5 0 1 1 12 8a3.5 3.5 0 0 1 0 7.5Z"/></svg>
         </button>
-        <!-- navigasi dihapus sesuai permintaan -->
       </div>
     </div>
   </header>
@@ -91,14 +99,6 @@ TEMPLATE = '''<!DOCTYPE html>
   <div class="settings-backdrop" id="settings-backdrop" hidden></div>
   <section id="utama" class="section section-cards">
     <div class="container">
-      <div class="page-head">
-        <div>
-          <span class="eyebrow">Streaming langsung</span>
-          <h1>{title}</h1>
-          <p>{description}</p>
-        </div>
-        <span class="page-badge">{page_label}</span>
-      </div>
       <div class="quick-search">
         <span aria-hidden="true">🔎</span>
         <label class="sr-only" for="search">Cari kanal</label>
@@ -147,7 +147,7 @@ TEMPLATE = '''<!DOCTYPE html>
   <footer class="footer">
     <div class="container">
       <div class="footer-inner">
-        <p class="footer-copy">RadioTV v.1.0 | dibuat oleh ApahUdi | 2026</p>
+        <p class="footer-copy">TVRadioID by Apahudi 2026</p>
       </div>
     </div>
   </footer>
@@ -236,8 +236,8 @@ TEMPLATE = '''<!DOCTYPE html>
   </div>
 
   <script src="hls.min.js?v=1"></script>
-  <script src="stations-data.js?v=8"></script>
-  <script src="script.js?v=42"></script>
+  <script src="stations-data.js?v=9"></script>
+  <script src="script.js?v=43"></script>
 </body>
 </html>
 '''
@@ -260,19 +260,21 @@ def tabs_html(items, active_value='all'):
 
 def build(page):
     if page == "radio":
-        data = dict(
-            page="radio", title="Radio Indonesia", page_label="Radio Live",
-            description="Dengarkan stasiun radio streaming dari seluruh Indonesia dan dunia di TVRadioID.",
-            tabs=tabs_html(RADIO_FILTERS, 'all'),
-            tv_controls=RADIO_CONTROLS,
-        )
+        title = "Radio Indonesia"
+        description = "Dengarkan stasiun radio streaming dari seluruh Indonesia dan dunia di TVRadioID."
+        tabs = tabs_html(RADIO_FILTERS, 'all')
+        tv_controls = RADIO_CONTROLS
+        mode_switch = RADIO_MODE_SWITCH
     else:
-        data = dict(
-            page="tv", title="TV Indonesia", page_label="TV Live",
-            description="Nonton channel televisi live streaming dari seluruh Indonesia dan dunia di TVRadioID.",
-            tabs=tabs_html(TV_FILTERS, 'nasional'),
-            tv_controls=TV_CONTROLS,
-        )
+        title = "TV Indonesia"
+        description = "Nonton channel televisi live streaming dari seluruh Indonesia dan dunia di TVRadioID."
+        tabs = tabs_html(TV_FILTERS, 'nasional')
+        tv_controls = TV_CONTROLS
+        mode_switch = TV_MODE_SWITCH
+    data = dict(
+        page=page, title=title, description=description,
+        tabs=tabs, tv_controls=tv_controls, mode_switch=mode_switch,
+    )
     (ROOT / f"{page}.html").write_text(TEMPLATE.format(**data), encoding="utf-8")
     print(f"written {page}.html")
 

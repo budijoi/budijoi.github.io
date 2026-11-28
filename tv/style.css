@@ -68,7 +68,7 @@ a:hover { color: var(--accent-hover); }
 .tagline {
   margin-top: 0.15rem;
   font-size: 0.62rem; font-weight: 500; letter-spacing: 0.04em;
-  color: var(--text-dim); text-transform: lowercase;
+  color: var(--text-dim); text-transform: none;
 }
 .nav-right { display: flex; align-items: center; gap: 0.9rem; }
 .donate-btn {
@@ -84,6 +84,19 @@ a:hover { color: var(--accent-hover); }
   outline: none;
 }
 .donate-btn svg { flex: 0 0 auto; }
+.mode-switch-btn {
+  display: inline-flex; align-items: center; gap: 0.35rem;
+  min-height: 34px; padding: 0 0.8rem; border-radius: 999px;
+  border: 1px solid rgba(34, 211, 238, 0.45);
+  background: rgba(34, 211, 238, 0.12); color: var(--accent);
+  font-family: inherit; font-size: 0.74rem; font-weight: 700;
+  text-decoration: none; white-space: nowrap;
+  transition: all var(--transition);
+}
+.mode-switch-btn:hover, .mode-switch-btn:focus-visible {
+  background: rgba(34, 211, 238, 0.22); color: var(--text); border-color: var(--accent);
+  outline: none;
+}
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); border: 0; }
 
 /* ===== Toolbar ===== */
@@ -554,6 +567,7 @@ body.donate-open { overflow: hidden; }
   .tagline { font-size: 0.54rem; white-space: nowrap; }
   .nav-right { gap: 0.45rem; }
   .donate-btn { width: 34px; height: 34px; }
+  .mode-switch-btn { gap: 0.25rem; padding: 0 0.55rem; font-size: 0.68rem; }
   .toolbar { gap: 0.4rem 0.6rem; font-size: 0.74rem; }
   .toolbar .count { flex: 1 1 100%; margin-left: 0; order: 9; text-align: center; font-size: 0.72rem; }
   .refresh-btn, .view-toggle { min-height: 38px; }

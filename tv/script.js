@@ -33,9 +33,9 @@
   const SEGMENT_CACHE_TTL_MS = 10 * 60 * 1000;
   const CACHE_PRESETS = {
     off: { enabled: false, maxEntries: 0, prefetchSegments: 0, prefetchBudgetMs: 0, maxBufferLength: 45, maxMaxBufferLength: 90, maxBufferSize: 45 * 1000 * 1000 },
-    small: { enabled: true, maxEntries: 80, prefetchSegments: 4, prefetchBudgetMs: 2500, maxBufferLength: 30, maxMaxBufferLength: 60, maxBufferSize: 30 * 1000 * 1000 },
-    medium: { enabled: true, maxEntries: 180, prefetchSegments: 8, prefetchBudgetMs: 4500, maxBufferLength: 60, maxMaxBufferLength: 120, maxBufferSize: 60 * 1000 * 1000 },
-    large: { enabled: true, maxEntries: 420, prefetchSegments: 14, prefetchBudgetMs: 7000, maxBufferLength: 90, maxMaxBufferLength: 180, maxBufferSize: 90 * 1000 * 1000 },
+    small: { enabled: true, maxEntries: 120, prefetchSegments: 6, prefetchBudgetMs: 2500, maxBufferLength: 30, maxMaxBufferLength: 60, maxBufferSize: 30 * 1000 * 1000 },
+    medium: { enabled: true, maxEntries: 260, prefetchSegments: 12, prefetchBudgetMs: 4500, maxBufferLength: 60, maxMaxBufferLength: 120, maxBufferSize: 60 * 1000 * 1000 },
+    large: { enabled: true, maxEntries: 600, prefetchSegments: 20, prefetchBudgetMs: 7000, maxBufferLength: 90, maxMaxBufferLength: 180, maxBufferSize: 90 * 1000 * 1000 },
   };
   // Hanya sumber yang benar-benar berupa playlist M3U8 (entry lain hanya halaman HTML).
   const ALT_SOURCES = [
@@ -164,6 +164,7 @@
   let cacheVideo = CACHE_PRESETS[cacheSize].enabled;
   let prefetchAbort = null;
   let prefetchTimer = null;
+  let fragRecoveryTimer = null;
   let videoSession = 0;
   let videoStalledHandler = null;
   let bufferWatchdog = null;
@@ -876,7 +877,7 @@
         setBufferStat(currentStation.id, Date.now() - bufferStartAt);
         bufferStartAt = 0; bufferStartStationId = null;
         clearBufferWatchdog();
-        setTimeout(() => { if (scanning) advanceScan(); }, 400);
+        setTimeout(() => { if (scanning) advanceScan(); }, 200);
       }
     });
     audio.addEventListener('pause', () => { if (currentStation) setStatus('Dijeda'); });
@@ -989,6 +990,10 @@
   // bisa membuat pemutar tertinggal dari live edge dan akhirnya stall.
   async function prefetchLiveSegments(signal) {
     if (!cacheVideo || !videoCacheSupported() || !videoHls) return;
+    // Jangan menguras kuota / bandwidth saat jaringan lambat atau hemat data.
+    const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    if (conn && (/2g/.test(conn.effectiveType || '') || conn.saveData)) return;
+    const priority = 'high'; // dipanggil setelah playing, bukan saat startup
     const idx = videoHls.currentLevel >= 0 ? videoHls.currentLevel
       : (videoHls.autoLevel >= 0 ? videoHls.autoLevel : 0);
     const level = videoHls.levels && videoHls.levels[idx];
@@ -1008,13 +1013,13 @@
 
     const cache = await openVideoCache();
     let cursor = 0;
-    const workers = Array.from({ length: Math.min(2, targets.length) }, async () => {
+    const workers = Array.from({ length: Math.min(3, targets.length) }, async () => {
       while (cursor < targets.length) {
         if (signal.aborted) return;
         const seg = targets[cursor++];
         try {
           if (await cache.match(seg)) continue;
-          const res = await fetchWithTimeout(seg, 10000, signal, 'low');
+          const res = await fetchWithTimeout(seg, 10000, signal, priority);
           if (!res.ok) continue;
           const buf = await res.arrayBuffer();
           if (signal.aborted) return;
@@ -1042,7 +1047,7 @@
       prefetchTimer = null;
       if (signal.aborted || session !== videoSession || videoStation !== station) return;
       prefetchLiveSegments(signal).catch(() => {});
-    }, 1500);
+    }, 800);
   }
 
   // Loader hls.js: pakai cache bila ada, simpan respons baru ke cache.
@@ -1127,6 +1132,7 @@
     if (bufferWatchdog) { clearTimeout(bufferWatchdog); bufferWatchdog = null; }
     if (bufferWatchdog2) { clearTimeout(bufferWatchdog2); bufferWatchdog2 = null; }
     if (scanTimer) { clearTimeout(scanTimer); scanTimer = null; }
+    if (fragRecoveryTimer) { clearTimeout(fragRecoveryTimer); fragRecoveryTimer = null; }
   }
   // hls.js dipasang ulang tiap ganti kanal: listener lama harus dilepas.
   function detachVideoStalled() {
@@ -1394,7 +1400,10 @@
 
   async function tryNextStream(station, index) {
     if (videoStation !== station) return;
-    const candidates = streamCandidates(station);
+    const allCandidates = streamCandidates(station);
+    // Scan: cukup stream utama + 1 alternatif supaya satu kanal tidak makan
+    // beberapa kali watchdog 10 detik. Alternatif lain tetap dipakai saat menonton.
+    const candidates = scanning ? allCandidates.slice(0, 2) : allCandidates;
     if (scanning) armScanFailSafe(station);
     if (index >= candidates.length) {
       setVideoStatus('Semua stream gagal diputar. Kanal mungkin offline atau geo-blocked.');
@@ -1608,7 +1617,23 @@
     });
   }
 
-  // Konfigurasi hls.js: buffer depan besar + retry agresif. Kualitas diatur
+  // Saat scan, failure harus cepat terlihat. Watchdog aplikasi tetap 10 detik;
+  // override ini hanya mempercepat error jaringan sampai ke watchdog.
+  function scanHlsOverrides() {
+    return {
+      manifestLoadingTimeOut: 3000,
+      manifestLoadingMaxRetry: 0,
+      levelLoadingTimeOut: 3000,
+      levelLoadingMaxRetry: 0,
+      fragLoadingTimeOut: 4000,
+      fragLoadingMaxRetry: 1,
+      fragLoadingMaxRetryTimeout: 1000,
+      testBandwidth: false,
+      lowLatencyMode: true,
+    };
+  }
+
+  // Konfigurasi hls.js: buffer depan besar + ABR konservatif. Kualitas diatur
   // lewat applyQualityPref() sebelum fragment mulai dimuat (default 480p).
   function stableHlsConfig(extra) {
     const preset = cachePreset();
@@ -1622,19 +1647,24 @@
       maxMaxBufferLength: preset.maxMaxBufferLength || 120,
       maxBufferSize: preset.maxBufferSize || (60 * 1000 * 1000),
       backBufferLength: 30,
-      maxBufferHole: 1.5,
+      maxBufferHole: 2,
       highBufferWatchdogPeriod: 2,
+      liveSyncDurationCount: 4,
+      // ABR konservatif: turun cepat, naik pelan → lebih sedikit rebuffering.
+      abrEwmaDefaultEstimate: 1500000,
+      abrBandWidthFactor: 0.75,
+      abrBandWidthUpFactor: 0.5,
       fragLoadingTimeOut: 20000,
       manifestLoadingTimeOut: 15000,
       levelLoadingTimeOut: 15000,
-      fragLoadingMaxRetry: 6,
-      fragLoadingMaxRetryTimeout: 15000,
+      fragLoadingMaxRetry: 3,
+      fragLoadingMaxRetryTimeout: 6000,
       manifestLoadingMaxRetry: 4,
       manifestLoadingMaxRetryTimeout: 12000,
       levelLoadingMaxRetry: 4,
       levelLoadingMaxRetryTimeout: 12000,
       startFragPrefetch: true,
-      testBandwidth: true,
+      testBandwidth: false,
       progressive: true,
       enableWebVTT: true,
       appendErrorMaxRetry: 3,
@@ -1653,6 +1683,7 @@
     // Manifest tetap diunduh, tapi fragment ditunda sampai kualitas diterapkan.
     // Tanpa ini hls.js mulai di level 0 (bisa bukan 480p).
     const cfg = stableHlsConfig({
+      ...(scanning ? scanHlsOverrides() : {}),
       autoStartLoad: false,
       ...(useCacheLoader ? { loader: createCachingLoader() } : {}),
     });
@@ -1665,6 +1696,13 @@
     videoHls.on(window.Hls.Events.SUBTITLE_TRACKS_UPDATED, () => { syncCcUi(); applyCc(); });
     videoHls.on(window.Hls.Events.SUBTITLE_TRACK_LOADED, () => { syncCcUi(); });
     videoHls.on(window.Hls.Events.LEVELS_UPDATED, () => { applyQualityPref(); });
+    // ABR bisa pindah level; jadwalkan ulang prefetch agar tidak memuat segmen
+    // dari level lama yang sudah tidak dipakai pemutar.
+    videoHls.on(window.Hls.Events.LEVEL_SWITCHED, () => {
+      if (!scanning && videoStation === station && session === videoSession) {
+        scheduleLivePrefetch(station, session);
+      }
+    });
     videoHls.on(window.Hls.Events.MANIFEST_PARSED, () => {
       if (resolved) return;
       resolved = true;
@@ -1678,21 +1716,34 @@
       videoPlayer.play().catch(() => setVideoStatus('Klik tombol putar pada video.'));
     });
     videoHls.on(window.Hls.Events.ERROR, (_, data) => {
-      if (resolved) return;
-      if (data && data.fatal) {
-        resolved = true;
-        abortPrefetch();
-        if (scanning) {
-          markScanBad(station, 'HLS fatal error');
-          clearBufferWatchdog(); clearScanFailSafe();
-          setTimeout(() => { if (scanning) advanceScan(); }, 250);
-          return;
+      if (!data) return;
+      if (data.fatal) {
+        if (!resolved) {
+          resolved = true;
+          abortPrefetch();
+          if (scanning) {
+            markScanBad(station, 'HLS fatal error');
+            clearBufferWatchdog(); clearScanFailSafe();
+            setTimeout(() => { if (scanning) advanceScan(); }, 250);
+            return;
+          }
+          tryNextStream(station, index + 1);
         }
-        tryNextStream(station, index + 1);
+        return;
+      }
+      // Non-fatal: segmen gagal / append error. Jangan diam sampai watchdog.
+      if (!scanning && session === videoSession && videoStation === station &&
+          /fragLoadError|fragParseError|bufferAppendError|bufferFullError/i.test(String(data.details || ''))) {
+        if (fragRecoveryTimer) clearTimeout(fragRecoveryTimer);
+        fragRecoveryTimer = setTimeout(() => {
+          fragRecoveryTimer = null;
+          if (session !== videoSession || videoStation !== station || videoModal.hidden) return;
+          try { videoHls.startLoad(); } catch { /* ignore */ }
+        }, 300);
       }
     });
     const onStalled = () => {
-      if (resolved || !videoStation || videoStation !== station) return;
+      if (!videoStation || videoStation !== station || videoModal.hidden) return;
       showVideoOverlay('Buffering… mencoba memulihkan');
       try { videoHls.startLoad(); } catch {}
       armBufferWatchdog();
@@ -1764,7 +1815,7 @@
     const isHls = /\.m3u8(\?|$)/i.test(url) || /chunklist|\.mpd/i.test(url);
 
     if (isHls && window.Hls && window.Hls.isSupported()) {
-      hls = new window.Hls(stableHlsConfig());
+      hls = new window.Hls(stableHlsConfig(scanning ? scanHlsOverrides() : undefined));
       hls.loadSource(url);
       hls.attachMedia(a);
       hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
@@ -1844,7 +1895,7 @@
       setVideoStatus('Sedang ditonton');
       if (!scanning && videoStation) scheduleLivePrefetch(videoStation, videoSession);
       if (scanning && videoStation) {
-        setTimeout(() => { if (scanning) advanceScan(); }, 500);
+        setTimeout(() => { if (scanning) advanceScan(); }, 200);
       }
     });
     videoPlayer.addEventListener('waiting', () => {
