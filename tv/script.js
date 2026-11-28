@@ -76,6 +76,7 @@
   const sortGroup = document.getElementById('sort-group');
   const cacheSizeSelect = document.getElementById('cache-size');
   const scanBtn = document.getElementById('scan-btn');
+  const rescanBtn = document.getElementById('rescan-btn');
   const scanModeSelect = document.getElementById('scan-mode');
   const countryClear = document.getElementById('country-clear');
   const radioCountry = document.getElementById('radio-country');
@@ -185,6 +186,7 @@
     if (scanning) updateScanProgress();
   }
   let scanning = false;
+  let scanOwnerBtn = null;
   let scanPrevMuted = false;
   let scanQueue = [];
   let scanIndex = 0;
@@ -423,6 +425,18 @@
     if (!station || !excludeMarks[station.id]) return;
     delete excludeMarks[station.id];
     saveExcludeMarks();
+  }
+  function clearScanVerdicts(items) {
+    // Scan ulang harus melupakan hasil lama: EXCLUDE, offline, dan buffer lama.
+    items.forEach((s) => {
+      delete excludeMarks[s.id];
+      delete offlineMarks[s.id];
+      delete bufferStats[s.id];
+    });
+    saveExcludeMarks();
+    saveOfflineMarks();
+    saveBufferStats();
+    render();
   }
   function statusOf(station) {
     if (offlineMarks[station.id]) return 'offline';
@@ -691,6 +705,13 @@
     render();
   }
 
+  function scanScopeStation(s) {
+    // Ruang lingkup Scan Ulang: negara + kategori yang sedang aktif.
+    // EXCLUDE / offline / riwayat buffer sengaja tidak dipakai di sini.
+    return s.type === page &&
+      (!countryFilters.length || countryFilters.includes(String(s.country || '').toUpperCase())) &&
+      matchesFilter(s, pageFilter);
+  }
   function visibleStation(s) {
     if (isExcluded(s)) return false;
     // TV hanya menampilkan kanal yang sudah terukur <5 detik; kanal belum
@@ -1288,6 +1309,25 @@
       if (active) active.scrollIntoView({ block: 'nearest' });
     }
   }
+  function resetScanButtons() {
+    scanOwnerBtn = null;
+    if (scanBtn) { scanBtn.classList.remove('busy'); scanBtn.textContent = '🔍 Scan Kanal'; }
+    if (rescanBtn) { rescanBtn.classList.remove('busy'); rescanBtn.textContent = '♻️ Scan Ulang'; }
+  }
+  function setScanButtonsBusy(owner) {
+    scanOwnerBtn = owner || scanBtn;
+    [scanBtn, rescanBtn].forEach((btn) => {
+      if (!btn) return;
+      const active = btn === scanOwnerBtn;
+      btn.classList.toggle('busy', active);
+      btn.textContent = active
+        ? `⏳ Scan 1/${scanQueue.length}`
+        : (btn === scanBtn ? '🔍 Scan Kanal' : '♻️ Scan Ulang');
+    });
+  }
+  function updateScanButtonProgress() {
+    if (scanOwnerBtn) scanOwnerBtn.textContent = `⏳ Scan ${scanIndex + 1}/${scanQueue.length}`;
+  }
   function stopScan(msg) {
     scanning = false;
     if (videoPlayer) videoPlayer.muted = scanPrevMuted;
@@ -1298,7 +1338,7 @@
     scanQueue = [];
     scanIndex = 0;
     scanAdvanceLock = 0;
-    if (scanBtn) { scanBtn.classList.remove('busy'); scanBtn.textContent = '🔍 Scan Kanal'; }
+    resetScanButtons();
     if (msg) toast(msg);
   }
   function advanceScan() {
@@ -1313,30 +1353,47 @@
       return;
     }
     const st = scanQueue[scanIndex];
-    if (scanBtn) scanBtn.textContent = `⏳ Scan ${scanIndex + 1}/${scanQueue.length}`;
+    updateScanButtonProgress();
     updateScanProgress();
     scanInternalPlay = true;
     playStation(st);
     scanInternalPlay = false;
     armScanFailSafe(st);
   }
-  function startScan() {
-    if (scanning) { stopScan('Scan dihentikan'); return; }
-    const items = stations.filter((s) => visibleStation(s) && bufferStats[s.id] === undefined);
-    if (!items.length) { toast('Semua kanal sudah pernah discan'); return; }
+  function beginScan(items, full, owner) {
+    if (!items.length) {
+      toast(full ? 'Tidak ada kanal untuk discan ulang' : 'Semua kanal sudah pernah discan');
+      return;
+    }
     scanning = true;
     scanPrevMuted = videoPlayer ? videoPlayer.muted : false;
     if (videoPlayer) videoPlayer.muted = true; // scan banyak kanal: jangan menyuarakan audio
     scanQueue = items.slice();
     scanIndex = 0;
-    if (scanBtn) { scanBtn.classList.add('busy'); scanBtn.textContent = `⏳ Scan 1/${scanQueue.length}`; }
-    toast(`Mulai scan ${scanQueue.length} kanal (melewati yang sudah discan)…`);
+    setScanButtonsBusy(owner);
+    toast(full
+      ? `Scan ulang ${scanQueue.length} kanal pada negara/kategori aktif (termasuk EXCLUDE)…`
+      : `Mulai scan ${scanQueue.length} kanal (melewati yang sudah discan)…`);
     setScanMode(isTv);
     if (isTv) { renderScanList(); updateScanProgress(); }
     scanInternalPlay = true;
     playStation(scanQueue[0]);
     scanInternalPlay = false;
     armScanFailSafe(scanQueue[0]);
+  }
+  function startScan() {
+    if (scanning) { stopScan('Scan dihentikan'); return; }
+    const items = stations.filter((s) => visibleStation(s) && bufferStats[s.id] === undefined);
+    beginScan(items, false, scanBtn);
+  }
+  function startFullScan() {
+    if (scanning) { stopScan('Scan dihentikan'); return; }
+    // Tetap pada negara + kategori aktif, tapi kembalikan kanal EXCLUDE dan
+    // hapus penilaian lama sebelum memindai ulang semuanya dalam scope itu.
+    const items = stations.filter(scanScopeStation);
+    if (!items.length) { toast('Tidak ada kanal pada negara/kategori ini untuk discan ulang'); return; }
+    clearScanVerdicts(items);
+    beginScan(items, true, rescanBtn);
   }
 
   function closeVideo() {
@@ -2014,6 +2071,12 @@
       startScan();
     });
   }
+  if (rescanBtn) {
+    rescanBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      startFullScan();
+    });
+  }
   if (scanModeSelect) {
     scanModeSelect.value = scanPreview ? 'preview' : 'progress';
     scanModeSelect.addEventListener('change', () => setScanPreview(scanModeSelect.value, true));
@@ -2176,6 +2239,9 @@
   window.TVRadio = {
     page,
     refresh: () => refreshData(true),
+    rescan: () => startFullScan(),
+    stopScan: () => stopScan(),
+    getScanState: () => ({ scanning, total: scanQueue.length, index: scanIndex, owner: scanOwnerBtn ? scanOwnerBtn.id : null }),
     getStations: () => stations,
     statusOf,
     setView: (mode) => {

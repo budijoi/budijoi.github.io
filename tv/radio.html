@@ -6,7 +6,7 @@
   <title>Radio Indonesia | TVRadioID</title>
   <meta name="description" content="Dengarkan stasiun radio streaming dari seluruh Indonesia dan dunia di TVRadioID." />
   <meta name="theme-color" content="#0f172a" />
-  <link rel="stylesheet" href="style.css?v=42" />
+  <link rel="stylesheet" href="style.css?v=43" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
@@ -51,7 +51,8 @@
           <button type="button" class="view-toggle" id="view-toggle" aria-pressed="true" title="Ubah ke tampilan daftar">☰ Daftar</button>
           <label class="hide-toggle"><input type="checkbox" id="hide-offline" checked /> Sembunyikan offline/geo-block</label>
           <label class="hide-toggle"><input type="checkbox" id="auto-next-buffer" checked /> Auto-next saat buffering lama</label>
-          <button type="button" class="scan-btn" id="scan-btn" title="Scan semua kanal di kategori ini">🔍 Scan Kanal</button>
+          <button type="button" class="scan-btn" id="scan-btn" title="Scan kanal baru di kategori/filter ini">🔍 Scan Kanal</button>
+          <button type="button" class="scan-btn rescan-btn" id="rescan-btn" title="Scan ulang kanal sesuai negara/kategori aktif, termasuk yang pernah EXCLUDE">♻️ Scan Ulang</button>
           <label class="theme-toggle" title="Tema UI">
             Tema
             <select id="theme-select" aria-label="Tema UI">
@@ -207,6 +208,6 @@
 
   <script src="hls.min.js?v=1"></script>
   <script src="stations-data.js?v=9"></script>
-  <script src="script.js?v=43"></script>
+  <script src="script.js?v=45"></script>
 </body>
 </html>

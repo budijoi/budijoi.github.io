@@ -127,6 +127,8 @@ a:hover { color: var(--accent-hover); }
 }
 .scan-btn:hover { border-color: var(--accent); color: var(--accent); }
 .scan-btn.busy { border-color: rgba(234,179,8,0.5); color: #fde047; }
+.rescan-btn { border-color: rgba(34,211,238,0.28); color: #a5f3fc; }
+.rescan-btn:hover, .rescan-btn.busy { border-color: rgba(34,211,238,0.6); color: #a5f3fc; }
 .country-clear {
   display: inline-flex; align-items: center; gap: 0.35rem;
   padding: 0.35rem 0.8rem; border-radius: 999px;
