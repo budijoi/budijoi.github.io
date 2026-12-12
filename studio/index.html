@@ -225,6 +225,8 @@
       padding: 8px 13px;
     }
     .ks-stat svg { color: var(--accent); }
+    .ks-stat strong { color: var(--text); }
+    .ks-visitor-count { font-variant-numeric: tabular-nums; }
 
     /* ---------- Kartu modul ---------- */
     .ks-menu-title {
@@ -587,15 +589,15 @@
         </button>
         <button type="button" class="ks-pill" data-nav="lirik">
           <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-          <span>Lirik</span>
+          <span>Lirik Kreasi</span>
         </button>
         <button type="button" class="ks-pill" data-nav="narasi">
           <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 11a7 7 0 0 1-7 7m0 0a7 7 0 0 1-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 0 1-3-3V5a3 3 0 0 1 6 0v6a3 3 0 0 1-3 3z"/></svg>
-          <span>Narasi</span>
+          <span>Narasi Kreasi</span>
         </button>
         <button type="button" class="ks-pill" data-nav="visual">
           <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4M8.5 7v10M13 4v16M17.5 7v10M21 10v4"/></svg>
-          <span>Visual</span>
+          <span>Visual Kreasi</span>
         </button>
       </nav>
 
@@ -628,6 +630,7 @@
             <span class="ks-stat"><svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>3 Studio Mini</span>
             <span class="ks-stat"><svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>Gemini AI &amp; Ollama Lokal</span>
             <span class="ks-stat"><svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>100% di Browser</span>
+            <span class="ks-stat" id="ksVisitorStat" title="Memuat jumlah pengunjung…"><svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span><strong class="ks-visitor-count">…</strong> pengunjung</span></span>
           </div>
         </div>
 
@@ -709,7 +712,8 @@
         </div>
 
         <footer class="ks-footer">
-          <strong>Kreasi Studio v.1</strong> - By Budijoi
+          <strong>Kreasi Studio v.1</strong> - By Budijoi<br>
+          <span data-visitor-scope>Total pengunjung web</span>: <strong class="ks-visitor-count">…</strong>
         </footer>
       </div>
     </section>
@@ -771,7 +775,7 @@
           <h3>Terhubung dengan Pembuat</h3>
           <p>Ikuti kabar terbaru dan karya-karya lainnya:</p>
           <div class="ks-welcome-socials">
-            <a class="ks-welcome-social" href="https://facebook.com/budijoiBBJ" target="_blank" rel="noopener noreferrer" aria-label="Facebook budijoiBBJ" title="Facebook: budijoiBBJ">
+            <a class="ks-welcome-social" href="https://facebook.com/budijoi_eco" target="_blank" rel="noopener noreferrer" aria-label="Facebook budijoi_eco" title="Facebook: budijoi_eco">
               <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
             </a>
             <a class="ks-welcome-social" href="https://threads.com/apah_udi" target="_blank" rel="noopener noreferrer" aria-label="Threads apah_udi" title="Threads: @apah_udi">
@@ -1657,6 +1661,73 @@
           copyText(btn.getAttribute('data-copy'), btn.getAttribute('data-copy-label') || 'Teks');
         });
       });
+
+      /* ---------- Info jumlah pengunjung ---------- */
+      // Web ini statis (tanpa server), jadi total pengunjung dicatat lewat layanan
+      // hitung gratis Abacus (https://abacus.jasoncameron.dev) — cukup sekali per
+      // sesi agar refresh halaman tidak menggelembungkan angka. Bila layanan tidak
+      // tercapai (offline), yang ditampilkan adalah hitungan kunjungan di browser
+      // ini saja (ks_visits_local), dan labelnya menyesuaikan.
+      (function initVisitorCount() {
+        var VISITOR_API = 'https://abacus.jasoncameron.dev';
+        var VISITOR_NAMESPACE = 'kreasi-studio-budijoi';
+        var VISITOR_KEY = 'visitors';
+        var countEls = document.querySelectorAll('.ks-visitor-count');
+        if (!countEls.length) return;
+        var scopeEls = document.querySelectorAll('[data-visitor-scope]');
+        var statEl = document.getElementById('ksVisitorStat');
+
+        function formatId(n) {
+          try { return new Intl.NumberFormat('id-ID').format(n); }
+          catch (e) { return String(n); }
+        }
+        function renderVisitorCount(n, isGlobal) {
+          var text = formatId(n);
+          countEls.forEach(function (el) { el.textContent = text; });
+          scopeEls.forEach(function (el) {
+            el.textContent = isGlobal ? 'Total pengunjung web' : 'Kunjungan di browser ini';
+          });
+          if (statEl) {
+            statEl.title = isGlobal
+              ? 'Total pengunjung web yang tercatat'
+              : 'Penghitung online belum tercapai — menampilkan kunjungan di browser ini';
+          }
+        }
+        function visitCountedThisSession() {
+          try { return sessionStorage.getItem('ks_visit_counted') === '1'; }
+          catch (e) { return false; }
+        }
+
+        var alreadyCounted = visitCountedThisSession();
+        var localCount = parseInt(lsGetKs('ks_visits_local', '0'), 10) || 0;
+        if (!alreadyCounted) {
+          localCount += 1;
+          lsSetKs('ks_visits_local', String(localCount));
+        }
+        renderVisitorCount(localCount, false); // tampil segera, diganti angka online bila berhasil
+        if (typeof fetch !== 'function') return;
+
+        var doNotTrack = navigator.doNotTrack === '1' || window.doNotTrack === '1';
+        var useHit = !alreadyCounted && !doNotTrack; // /hit menambah 1, /get hanya membaca
+        var controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+        var timer = controller ? setTimeout(function () { controller.abort(); }, 6000) : null;
+        fetch(VISITOR_API + (useHit ? '/hit/' : '/get/') + VISITOR_NAMESPACE + '/' + VISITOR_KEY,
+              controller ? { signal: controller.signal } : {})
+          .then(function (res) {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
+          })
+          .then(function (data) {
+            if (data && typeof data.value === 'number') {
+              if (useHit) {
+                try { sessionStorage.setItem('ks_visit_counted', '1'); } catch (e) { /* abaikan */ }
+              }
+              renderVisitorCount(data.value, true);
+            }
+          })
+          .catch(function () { /* tetap tampilkan hitungan lokal di atas */ })
+          .then(function () { if (timer) clearTimeout(timer); });
+      })();
 
       // Tampilan awal selalu menu (atau modul dari tautan #lirik/#narasi/#visual).
       routeFromHash();
