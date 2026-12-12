@@ -107,12 +107,6 @@ input[type="range"]{accent-color:var(--accent);width:100%;min-height:44px;cursor
 .cut-preset-btn{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:12px;font-weight:700;cursor:pointer}
 .cut-preset-btn:hover{border-color:var(--accent)}
 .cut-preset-btn.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-strong)}
-.badges{display:flex;flex-wrap:wrap;gap:6px}
-.badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:7px 10px;border-radius:999px;border:1px solid}
-.badge-fade{color:#15803d;background:rgba(22,163,74,.12);border-color:rgba(22,163,74,.35)}
-.badge-outro{color:#a21caf;background:rgba(217,70,239,.12);border-color:rgba(217,70,239,.35)}
-html.dark .badge-fade{color:#4ade80}
-html.dark .badge-outro{color:#f0abfc}
 .cut-range{margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 @media(min-width:560px){.cut-range{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .cut-range .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
@@ -299,13 +293,9 @@ html.dark .done-icon{color:#4ade80}
             <span class="cut-title"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8.2 7.8 20 19M8.2 16.2 20 5M20 12H8.4"/></svg> Cut Audio:</span>
             <span id="cut-active-label" class="cut-active-label">Full</span>
           </div>
-          <div class="badges">
-            <span class="badge badge-fade"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.2 5.8a9 9 0 0 1 0 12.4"/></svg> Auto Fade In/Out</span>
-            <span class="badge badge-outro" title="Outro logo otomatis muncul 2 detik sebelum berakhir"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 21.5v-17"/><path d="M4.5 4.5h12l-2.3 3.8 2.3 3.7h-12"/></svg> Outro Logo (-2s)</span>
-          </div>
-          <button type="button" id="btn-toggle-cut" class="icon-btn cut-toggle" aria-expanded="true" aria-controls="cut-panel-body" aria-label="Tutup panel Cut Audio" title="Panel Cut Audio"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.5 12 15.5 18 9.5"/></svg></button>
+          <button type="button" id="btn-toggle-cut" class="icon-btn cut-toggle" aria-expanded="false" aria-controls="cut-panel-body" aria-label="Buka panel Cut Audio" title="Panel Cut Audio"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.5 12 15.5 18 9.5"/></svg></button>
         </div>
-        <div id="cut-panel-body">
+        <div id="cut-panel-body" class="hidden">
           <div class="segmented" role="group" aria-label="Preset potongan audio">
             <button type="button" class="cut-preset-btn active" data-mode="full">Full</button>
             <button type="button" class="cut-preset-btn" data-mode="10">10s</button>
@@ -1929,7 +1919,7 @@ html.dark .done-icon{color:#4ade80}
             } catch (err) { /* abaikan */ }
         });
 
-        // --- Panel Cut Audio: bisa di-expand/collapse (di mobile tertutup secara default) ---
+        // --- Panel Cut Audio: bisa di-expand/collapse (tertutup secara default) ---
         const cutToggleBtn = document.getElementById('btn-toggle-cut');
         const cutPanelBody = document.getElementById('cut-panel-body');
         function setCutPanelOpen(open) {
@@ -1938,7 +1928,7 @@ html.dark .done-icon{color:#4ade80}
             cutToggleBtn.setAttribute('aria-label', open ? 'Tutup panel Cut Audio' : 'Buka panel Cut Audio');
         }
         cutToggleBtn.addEventListener('click', () => setCutPanelOpen(cutPanelBody.classList.contains('hidden')));
-        if (window.innerWidth < 720) setCutPanelOpen(false);
+        setCutPanelOpen(false);
 
         setPlayIcon(false);
 
