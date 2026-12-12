@@ -332,6 +332,52 @@
     .ks-copy-btn:active { transform: scale(.97); }
     .ks-copy-btn .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600; }
 
+    /* ---------- Pop-up sambutan ---------- */
+    .ks-welcome-card {
+      max-width: 580px; display: flex; flex-direction: column; overflow: hidden;
+      padding: 20px 18px 0;
+    }
+    .ks-welcome-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-right: 2px; }
+    .ks-welcome-lead { margin: 14px 0 0; font-size: 13.5px; color: var(--muted); line-height: 1.7; }
+    .ks-welcome-lead strong { color: var(--text); }
+    .ks-welcome-section { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); }
+    .ks-welcome-section h3 {
+      margin: 0 0 4px; font-size: 12px; font-weight: 800; letter-spacing: .06em;
+      text-transform: uppercase; color: var(--accent-strong);
+    }
+    .ks-welcome-section > p { margin: 0 0 10px; font-size: 12.5px; color: var(--muted); line-height: 1.65; }
+    .ks-welcome-donate { display: grid; gap: 14px; align-items: center; }
+    @media (min-width: 520px) { .ks-welcome-donate { grid-template-columns: minmax(0, 1fr) 148px; } }
+    .ks-welcome-note { margin: 8px 0 0; font-size: 11px; color: var(--muted); }
+    .ks-welcome-qr { text-align: center; }
+    .ks-welcome-qr img {
+      display: block; width: 148px; height: auto; max-width: 100%; margin: 0 auto;
+      border: 1px solid var(--border); border-radius: 12px; background: #fff; padding: 5px;
+    }
+    .ks-welcome-qr span { display: block; margin-top: 6px; font-size: 10.5px; font-weight: 700; color: var(--muted); }
+    .ks-welcome-socials { display: flex; flex-wrap: wrap; gap: 8px; }
+    .ks-welcome-social {
+      display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 8px 12px;
+      border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--text); text-decoration: none; font-size: 13px; font-weight: 700;
+    }
+    .ks-welcome-social:hover { border-color: var(--accent); }
+    .ks-welcome-social svg { color: var(--accent-strong); flex-shrink: 0; }
+    .ks-welcome-social span { color: var(--muted); font-weight: 600; }
+    .ks-welcome-hide {
+      display: flex; align-items: flex-start; gap: 8px; margin-top: 16px;
+      font-size: 12px; color: var(--muted); line-height: 1.5; cursor: pointer;
+    }
+    .ks-welcome-hide input { width: 16px; height: 16px; margin-top: 2px; accent-color: var(--accent); flex-shrink: 0; }
+    .ks-welcome-card .ks-modal-actions {
+      flex: 0 0 auto; margin: 14px -18px 0; padding: 12px 18px calc(14px + env(safe-area-inset-bottom));
+      background: var(--surface);
+    }
+    @media (min-width: 640px) {
+      .ks-welcome-card { padding: 24px 24px 0; }
+      .ks-welcome-card .ks-modal-actions { margin: 14px -24px 0; padding: 14px 24px 16px; }
+    }
+
     .ks-footer {
       margin-top: 26px;
       text-align: center;
@@ -679,6 +725,73 @@
       <iframe class="module-frame" id="frame-visual" data-src="visual/index.html" title="Visual Kreasi" hidden></iframe>
     </section>
   </main>
+
+  <!-- ===== Modal Sambutan ===== -->
+  <div class="ks-modal" id="welcomeModal" hidden>
+    <div class="ks-modal-card ks-welcome-card" role="dialog" aria-modal="true" aria-labelledby="ksWelcomeTitle">
+      <div class="ks-modal-head">
+        <h2 id="ksWelcomeTitle">Halo, selamat datang di Kreasi Studio!</h2>
+        <button type="button" class="ks-icon-btn" id="btnCloseWelcome" aria-label="Tutup sambutan">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="ks-welcome-body">
+        <p class="ks-welcome-lead">
+          Terima kasih sudah mampir. <strong>Kreasi Studio</strong> bisa dipakai gratis untuk membuat lirik,
+          narasi, dan visual kreasi. Semoga studio ini membantu ide-ide barumu. Selamat berkarya! 🎵
+        </p>
+
+        <div class="ks-welcome-section">
+          <h3>Dukung Pengembangan</h3>
+          <p>Kalau Kreasi Studio bermanfaat, dukungan sekecil apa pun sangat berarti untuk pengembangan berikutnya.</p>
+          <div class="ks-welcome-donate">
+            <div>
+              <div class="ks-donation-actions">
+                <button type="button" class="ks-copy-btn" data-copy="088224553181" data-copy-label="Nomor DANA">
+                  <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+                  DANA <span class="mono">088224553181</span>
+                </button>
+                <button type="button" class="ks-copy-btn" data-copy="2027537451" data-copy-label="Nomor rekening BNI">
+                  <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+                  BNI <span class="mono">2027537451</span>
+                </button>
+              </div>
+              <p class="ks-welcome-note">Klik nomor untuk menyalin.</p>
+            </div>
+            <div class="ks-welcome-qr">
+              <img src="QRIS.png" alt="Kode QRIS donasi Kreasi Studio" loading="lazy">
+              <span>Scan QRIS</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="ks-welcome-section">
+          <h3>Terhubung dengan Pembuat</h3>
+          <p>Ikuti kabar terbaru dan karya-karya lainnya:</p>
+          <div class="ks-welcome-socials">
+            <a class="ks-welcome-social" href="https://facebook.com/budijoiBBJ" target="_blank" rel="noopener noreferrer">
+              <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+              Facebook <span>@budijoiBBJ</span>
+            </a>
+            <a class="ks-welcome-social" href="https://threads.com/apah_udi" target="_blank" rel="noopener noreferrer">
+              <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg>
+              Threads <span>@apah_udi</span>
+            </a>
+          </div>
+        </div>
+
+        <label class="ks-welcome-hide">
+          <input type="checkbox" id="welcomeHideForever">
+          <span>Jangan tampilkan sambutan ini lagi di kunjungan berikutnya.</span>
+        </label>
+      </div>
+
+      <div class="ks-modal-actions">
+        <button type="button" class="ks-btn ks-btn-primary" id="btnStartWelcome">Mulai Kreasi</button>
+      </div>
+    </div>
+  </div>
 
   <!-- ===== Modal Pengaturan AI (terpusat untuk semua studio) ===== -->
   <div class="ks-modal" id="settingsModal" hidden>
@@ -1187,6 +1300,34 @@
         if (e.data === 'ks:open-settings') openSettings();
       });
 
+      /* ---------- Pop-up sambutan ---------- */
+      var welcomeModalEl = document.getElementById('welcomeModal');
+      var welcomeHideCheckbox = document.getElementById('welcomeHideForever');
+
+      function closeWelcome() {
+        if (welcomeHideCheckbox && welcomeHideCheckbox.checked) {
+          try { localStorage.setItem('ks_welcome_hide', '1'); } catch (e) { /* localStorage tidak tersedia */ }
+        }
+        welcomeModalEl.hidden = true;
+      }
+
+      function showWelcomeIfNeeded() {
+        try {
+          if (localStorage.getItem('ks_welcome_hide') === '1') return;
+          if (sessionStorage.getItem('ks_welcome_shown') === '1') return;
+          sessionStorage.setItem('ks_welcome_shown', '1');
+        } catch (e) { /* tetap tampilkan bila storage diblokir */ }
+        welcomeModalEl.hidden = false;
+        var startBtn = document.getElementById('btnStartWelcome');
+        if (startBtn) { try { startBtn.focus(); } catch (e) { /* abaikan */ } }
+      }
+
+      document.getElementById('btnCloseWelcome').addEventListener('click', closeWelcome);
+      document.getElementById('btnStartWelcome').addEventListener('click', closeWelcome);
+      welcomeModalEl.addEventListener('click', function (e) {
+        if (e.target === welcomeModalEl) closeWelcome();
+      });
+
       function wireEyeToggle(inputId, btnId) {
         var input = document.getElementById(inputId);
         document.getElementById(btnId).addEventListener('click', function () {
@@ -1442,6 +1583,7 @@
       });
       document.addEventListener('keydown', function (e) {
         if (e.key !== 'Escape') return;
+        if (!welcomeModalEl.hidden) closeWelcome();
         if (!guideModalEl.hidden) closeGuide();
         if (!logModalEl.hidden) closeLog();
       });
@@ -1519,6 +1661,7 @@
 
       // Tampilan awal selalu menu (atau modul dari tautan #lirik/#narasi/#visual).
       routeFromHash();
+      showWelcomeIfNeeded();
     })();
   </script>
 </body>
