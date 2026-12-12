@@ -1,0 +1,1474 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="NarasiKreasi — Generator Prompt Narasi & Aransemen Musik Latar (Gemini AI / Ollama lokal).">
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f6f4">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121110">
+    <title>NarasiKreasi — by Budijoi</title>
+    <script>
+        // Terapkan tema sebelum render pertama (hindari kedip). Pertama kali: ikuti sistem.
+        (function () {
+            try {
+                var theme = localStorage.getItem('nk_theme');
+                if (!theme) {
+                    theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+                }
+                document.documentElement.classList.toggle('dark', theme === 'dark');
+            } catch (e) {
+                document.documentElement.classList.add('dark');
+            }
+        })();
+    </script>
+    <style>
+        :root {
+            color-scheme: light;
+            --bg: #f6f6f4;
+            --surface: #ffffff;
+            --surface-2: #f3f1ec;
+            --border: #e4e1da;
+            --text: #1c1917;
+            --muted: #6f6a63;
+            --accent: #ea580c;
+            --accent-strong: #c2410c;
+            --accent-soft: #fff2e8;
+            --danger: #dc2626;
+            --danger-soft: #fef2f2;
+            --success: #059669;
+            --shadow: 0 1px 2px rgb(28 25 23 / 0.05);
+            --header-top: 88px;
+            --bottom-nav-h: 64px;
+        }
+        html.dark {
+            color-scheme: dark;
+            --bg: #121110;
+            --surface: #1e1d1b;
+            --surface-2: #282623;
+            --border: #37342f;
+            --text: #f5f3f0;
+            --muted: #a8a29e;
+            --accent: #ea580c;
+            --accent-strong: #f97316;
+            --accent-soft: #38220f;
+            --danger: #f87171;
+            --danger-soft: #3a1d1d;
+            --success: #34d399;
+            --shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+        }
+        *, *::before, *::after { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            font-size: 15px;
+            line-height: 1.55;
+            -webkit-font-smoothing: antialiased;
+        }
+        h1, h2, h3, p { margin: 0; }
+        button, input, select, textarea { font: inherit; color: inherit; }
+        button { cursor: pointer; }
+        svg { flex-shrink: 0; }
+        [hidden] { display: none !important; }
+        ::selection { background: var(--accent-soft); color: var(--accent-strong); }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+        :focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 2px; box-shadow: 0 0 0 2px var(--accent); }
+
+        .container {
+            width: 100%;
+            max-width: 1120px;
+            margin-inline: auto;
+            padding-inline: 16px;
+        }
+        @media (min-width: 720px) { .container { padding-inline: 24px; } }
+
+        /* ---------- Header ---------- */
+        .site-header {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: color-mix(in srgb, var(--surface) 85%, transparent);
+            -webkit-backdrop-filter: blur(12px);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+        }
+        .header-inner {
+            min-height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding-block: 8px;
+        }
+        .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .brand-mark {
+            width: 42px; height: 42px; min-width: 42px;
+            border-radius: 12px;
+            background: var(--accent);
+            color: #fff;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .brand-text { min-width: 0; }
+        .brand-title-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+        .brand-title { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
+        .brand-sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        @media (max-width: 719px) { .brand-sub { display: none; } }
+        @media (max-width: 719px) {
+            .brand-mark { width: 38px; height: 38px; min-width: 38px; }
+            .brand { gap: 8px; }
+            .brand-title { font-size: 16px; }
+            .btn-engine { padding-inline: 10px; }
+        }
+        @media (max-width: 380px) {
+            .brand-title { font-size: 15px; }
+            .header-inner { gap: 6px; }
+            .header-actions { gap: 6px; }
+            .btn-engine { padding-inline: 8px; }
+        }
+
+        .header-actions { display: flex; align-items: center; gap: 8px; min-width: 0; margin-left: auto; }
+        .btn-icon {
+            width: 42px; height: 42px; min-width: 42px; min-height: 42px;
+            display: inline-flex; align-items: center; justify-content: center;
+            border-radius: 12px; border: 1px solid var(--border);
+            background: var(--surface-2); color: var(--text);
+            transition: background-color .15s ease, border-color .15s ease;
+        }
+        .btn-icon:hover { border-color: var(--muted); }
+        .btn-chip {
+            min-height: 42px;
+            display: inline-flex; align-items: center; gap: 7px;
+            padding: 0 12px; border-radius: 12px;
+            border: 1px solid var(--border); background: var(--surface-2);
+            font-size: 14px; font-weight: 500; color: var(--text);
+            transition: background-color .15s ease, border-color .15s ease;
+            max-width: 100%;
+        }
+        .btn-chip:hover { border-color: var(--muted); }
+        .header-nav-btn { display: inline-flex; }
+        /* Header tipis tetap tampil di mobile agar tombol riwayat (ikon) selalu terjangkau. */
+        .btn-engine { min-width: 0; }
+        /* Tombol engine hanya menampilkan indicator + gear; label tetap ada di DOM (diperbarui JS) tapi disembunyikan */
+        .engine-label { display: none; }
+        .engine-dot { width: 8px; height: 8px; min-width: 8px; border-radius: 999px; background: var(--success); animation: pulse 2s ease-in-out infinite; }
+        .engine-dot.is-ollama { background: #f59e0b; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+        .icon-sun { display: none; }
+        html.dark .icon-sun { display: block; }
+        html.dark .icon-moon { display: none; }
+
+        /* ---------- Layout ---------- */
+        .page-main { padding-block: 20px 28px; }
+        @media (min-width: 720px) { .page-main { padding-block: 28px 36px; } }
+        @media (max-width: 719px) {
+            .page-main { padding-bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px) + 20px); }
+            .site-footer { padding-bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px) + 16px); }
+        }
+        .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
+        @media (min-width: 960px) {
+            .layout { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 24px; }
+            .form-column { position: sticky; top: var(--header-top); }
+        }
+        .layout > * { min-width: 0; }
+        .form-column, .output-column { scroll-margin-top: var(--header-top); min-width: 0; }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            box-shadow: var(--shadow);
+            padding: 18px;
+            min-width: 0;
+        }
+        @media (min-width: 720px) { .card { padding: 24px; } }
+        .card-heading { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; margin-bottom: 16px; min-width: 0; }
+        .card-heading svg { color: var(--accent); }
+        .output-card { display: flex; flex-direction: column; min-height: 420px; }
+        @media (min-width: 960px) { .output-card { min-height: 560px; } }
+
+        /* ---------- Form ---------- */
+        .form-stack { display: flex; flex-direction: column; gap: 16px; }
+        .field { min-width: 0; }
+        .field-label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+        .field-label .required { color: var(--danger); }
+        .field-hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+        .field-hint code { color: var(--accent-strong); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }
+        .input {
+            width: 100%;
+            min-height: 48px;
+            padding: 10px 14px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 13px;
+            color: var(--text);
+            font-size: 16px; /* >=16px di mobile mencegah zoom iOS */
+        }
+        .input::placeholder { color: var(--muted); opacity: .8; }
+        .input:hover { border-color: var(--muted); }
+        .input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
+        textarea.input { resize: vertical; min-height: 96px; line-height: 1.5; }
+        select.input {
+            appearance: none;
+            -webkit-appearance: none;
+            padding-right: 40px;
+            text-overflow: ellipsis;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236f6a63' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+        }
+        html.dark select.input {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a8a29e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+        }
+        @media (min-width: 720px) { .input, select.input, textarea.input { font-size: 14px; } }
+        .field-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+        .field-grid-2 > * { min-width: 0; }
+        .field-grid-responsive { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+        .field-grid-responsive > * { min-width: 0; }
+        @media (min-width: 560px) { .field-grid-responsive { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        .inline-field-group { display: flex; gap: 8px; min-width: 0; }
+        .inline-field-group .input { flex: 1 1 auto; min-width: 0; }
+        .inline-field-group .btn-secondary { flex-shrink: 0; }
+
+        /* Switch (chorus / outro) */
+        .switch-row {
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            background: var(--surface-2); border: 1px solid var(--border);
+            border-radius: 14px; padding: 12px 14px; min-height: 48px;
+        }
+        .switch-text { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+        .switch-text svg { color: var(--accent); margin-top: 2px; }
+        .switch-row-outro .switch-text svg { color: var(--accent-strong); }
+        .switch-title { display: block; font-size: 13px; font-weight: 600; cursor: pointer; }
+        .switch-desc { display: block; font-size: 12px; color: var(--muted); margin-top: 1px; }
+        .switch { position: relative; display: inline-flex; min-width: 48px; min-height: 44px; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+        .switch input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+        .switch .track {
+            width: 48px; height: 28px; border-radius: 999px; flex-shrink: 0;
+            background: var(--border); border: 1px solid var(--border);
+            position: relative; transition: background-color .15s ease;
+        }
+        .switch .track::after {
+            content: ""; position: absolute; top: 3px; left: 3px;
+            width: 20px; height: 20px; border-radius: 999px;
+            background: var(--surface); box-shadow: var(--shadow);
+            transition: transform .15s ease;
+        }
+        .switch input:checked + .track { background: var(--accent); border-color: var(--accent); }
+        .switch input:checked + .track::after { transform: translateX(20px); background: #fff; }
+        .switch input:focus-visible + .track { outline: 3px solid var(--accent-soft); outline-offset: 2px; box-shadow: 0 0 0 2px var(--accent); }
+
+        /* Chips efek audio (:has :checked) */
+        .chips-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+        .chip { position: relative; cursor: pointer; }
+        .chip input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+        .chip .chip-label {
+            display: inline-flex; align-items: center; min-height: 44px;
+            padding: 6px 14px; border-radius: 999px;
+            background: var(--surface-2); border: 1px solid var(--border);
+            color: var(--muted); font-size: 13px; font-weight: 500;
+            transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+        }
+        .chip:hover .chip-label { border-color: var(--muted); }
+        .chip:has(:checked) .chip-label {
+            background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong);
+        }
+        .chip:has(:focus-visible) .chip-label { outline: 3px solid var(--accent-soft); outline-offset: 2px; box-shadow: 0 0 0 2px var(--accent); }
+
+        /* Dropdown efek audio */
+        .effects-dropdown { position: relative; }
+        .effects-toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; cursor: pointer; }
+        .effects-toggle span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .effects-chevron { transition: transform .15s ease; color: var(--muted); flex-shrink: 0; }
+        .effects-toggle[aria-expanded="true"] .effects-chevron { transform: rotate(180deg); }
+        .effects-panel {
+            position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 30;
+            max-height: 260px; overflow-y: auto;
+            background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+            box-shadow: 0 12px 32px rgb(0 0 0 / 0.18); padding: 12px;
+        }
+        .btn-primary {
+            width: 100%; min-height: 52px;
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            padding: 12px 18px; border: none; border-radius: 14px;
+            background: var(--accent); color: #fff;
+            font-size: 15px; font-weight: 600;
+            box-shadow: var(--shadow);
+            transition: background-color .15s ease;
+        }
+        .btn-primary:hover { background: var(--accent-strong); }
+        .btn-primary:disabled { opacity: .5; cursor: not-allowed; }
+        .btn-secondary {
+            min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+            padding: 8px 14px; border-radius: 12px;
+            border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+            font-size: 13px; font-weight: 500; transition: border-color .15s ease, background-color .15s ease;
+            white-space: nowrap;
+        }
+        .btn-secondary:hover { border-color: var(--muted); }
+        .btn-secondary:disabled { opacity: .4; cursor: not-allowed; }
+        .btn-accent-soft {
+            border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong);
+        }
+        .btn-accent-soft:hover { border-color: var(--accent-strong); }
+
+        /* ---------- Output ---------- */
+        .output-header {
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+            gap: 10px; padding-bottom: 14px; margin-bottom: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+        .output-title-group { display: flex; align-items: center; gap: 10px; min-width: 0; flex-wrap: wrap; }
+        .output-title-group svg { color: var(--accent); }
+        .char-count {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 11px; padding: 3px 8px; border-radius: 8px;
+            background: var(--surface-2); border: 1px solid var(--border); color: var(--success);
+            white-space: nowrap;
+        }
+        .output-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .output-actions .btn-secondary { min-height: 44px; }
+        .state-box {
+            flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            text-align: center; padding: 28px 12px; color: var(--muted); min-width: 0;
+        }
+        .state-icon {
+            width: 64px; height: 64px; border-radius: 18px; margin-bottom: 16px;
+            background: var(--surface-2); border: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: center; color: var(--muted);
+        }
+        .state-title { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+        .state-desc { font-size: 13px; max-width: 360px; }
+        .state-desc + .btn-secondary { margin-top: 16px; }
+        .spinner {
+            width: 44px; height: 44px; border-radius: 999px; margin-bottom: 16px;
+            border: 4px solid var(--surface-2); border-top-color: var(--accent);
+            animation: spin .8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .output-stack { display: flex; flex-direction: column; gap: 14px; flex: 1; min-width: 0; }
+        .suno-box {
+            background: var(--accent-soft); border: 1px solid var(--accent);
+            border-radius: 14px; padding: 14px; min-width: 0;
+        }
+        .suno-box-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+        .suno-box-title { font-size: 13px; font-weight: 600; color: var(--accent-strong); }
+        .suno-box-meta { display: flex; align-items: center; gap: 8px; }
+        .suno-box-meta .char-count { color: var(--accent-strong); }
+        .btn-mini {
+            min-height: 36px; display: inline-flex; align-items: center; padding: 6px 12px;
+            border-radius: 10px; border: 1px solid var(--accent); background: var(--surface);
+            color: var(--accent-strong); font-size: 12px; font-weight: 600;
+        }
+        .btn-mini:hover { background: var(--accent-soft); }
+        .output-textarea {
+            width: 100%; flex: 1; min-height: 300px;
+            padding: 14px; border-radius: 14px; resize: vertical;
+            background: var(--bg); border: 1px solid var(--border); color: var(--text);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 16px; line-height: 1.65;
+        }
+        .output-textarea:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
+        @media (min-width: 720px) { .output-textarea { font-size: 14px; } }
+
+        /* ---------- Footer ---------- */
+        .site-footer {
+            border-top: 1px solid var(--border);
+            padding: 16px;
+            text-align: center; font-size: 12px; color: var(--muted);
+        }
+        .site-footer strong { color: var(--text); font-weight: 600; }
+
+        /* ---------- Bottom navbar (mobile) ---------- */
+        .bottom-nav {
+            display: none;
+            position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+            background: color-mix(in srgb, var(--surface) 92%, transparent);
+            -webkit-backdrop-filter: blur(12px);
+            backdrop-filter: blur(12px);
+            border-top: 1px solid var(--border);
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+        }
+        @media (max-width: 719px) { .bottom-nav { display: flex; } }
+        .bottom-nav-item {
+            flex: 1 1 0; min-width: 0; min-height: var(--bottom-nav-h);
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+            background: none; border: none; color: var(--muted);
+            font-size: 11px; font-weight: 500; text-decoration: none;
+            padding: 6px 2px;
+        }
+        .bottom-nav-item:active { color: var(--accent-strong); }
+        .bottom-nav-item .nav-dot { width: 7px; height: 7px; border-radius: 999px; background: var(--success); }
+        .bottom-nav-item .nav-dot.is-ollama { background: #f59e0b; }
+
+        /* ---------- Toast ---------- */
+        .toast {
+            position: fixed; left: 50%; z-index: 80;
+            bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+            transform: translate(-50%, 16px);
+            opacity: 0; pointer-events: none;
+            transition: transform .25s ease, opacity .25s ease;
+            width: max-content; max-width: calc(100vw - 32px);
+        }
+        @media (max-width: 719px) {
+            .toast { bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px) + 12px); }
+        }
+        .toast.show { opacity: 1; transform: translate(-50%, 0); }
+        .toast-inner {
+            display: flex; align-items: center; gap: 10px;
+            background: var(--surface); color: var(--text);
+            border: 1px solid var(--border); border-radius: 14px;
+            box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+            padding: 12px 16px; font-size: 14px; font-weight: 500;
+        }
+        .toast-icon-success { color: var(--success); display: inline-flex; }
+        .toast-icon-error { color: var(--danger); display: inline-flex; }
+        #toast-message { overflow-wrap: anywhere; }
+
+        /* ---------- Modal / Bottom sheet ---------- */
+        body.modal-open { overflow: hidden; }
+        .modal {
+            position: fixed; inset: 0; z-index: 60;
+            background: rgb(0 0 0 / 0.55);
+            -webkit-backdrop-filter: blur(4px);
+            backdrop-filter: blur(4px);
+            display: flex; align-items: flex-end; justify-content: center;
+        }
+        .modal-card {
+            background: var(--surface); color: var(--text);
+            border: 1px solid var(--border); border-bottom: none;
+            border-radius: 24px 24px 0 0;
+            width: 100%; max-height: 92dvh; overflow-y: auto;
+            padding: 20px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+            box-shadow: 0 -8px 32px rgb(0 0 0 / 0.25);
+            min-width: 0;
+        }
+        @media (min-width: 720px) {
+            .modal { align-items: center; padding: 24px; }
+            .modal-card {
+                border-bottom: 1px solid var(--border);
+                border-radius: 20px; width: 100%;
+                padding: 24px;
+            }
+        }
+        .modal-card-settings { max-width: 480px; }
+        .modal-card-history { max-width: 680px; display: flex; flex-direction: column; }
+        .modal-card-tutorial { max-width: 760px; display: flex; flex-direction: column; }
+        .modal-head {
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+            padding-bottom: 14px; margin-bottom: 16px; border-bottom: 1px solid var(--border);
+        }
+        .modal-title { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 600; min-width: 0; }
+        .modal-title svg { color: var(--accent); }
+        .modal-head-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+        .btn-danger-ghost {
+            min-height: 44px; display: inline-flex; align-items: center;
+            background: none; border: none; color: var(--danger);
+            font-size: 13px; font-weight: 500; padding: 6px 8px; border-radius: 10px;
+        }
+        .btn-danger-ghost:hover { background: var(--danger-soft); }
+
+        /* Tabs pill */
+        .pill-tabs {
+            display: flex; gap: 8px; overflow-x: auto;
+            scrollbar-width: none; -ms-overflow-style: none;
+            padding: 4px 2px; margin: -4px -2px 4px;
+        }
+        .pill-tabs::-webkit-scrollbar { display: none; }
+        .pill-tab {
+            flex-shrink: 0; min-height: 44px;
+            display: inline-flex; align-items: center; justify-content: center;
+            padding: 8px 16px; border-radius: 999px;
+            border: 1px solid var(--border); background: var(--surface-2);
+            color: var(--muted); font-size: 13px; font-weight: 500;
+            transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+            white-space: nowrap;
+        }
+        .pill-tab:hover { color: var(--text); border-color: var(--muted); }
+        .pill-tab.is-active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+        .segment-tabs {
+            display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px;
+            padding: 6px; margin-bottom: 18px;
+            background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px;
+        }
+        .segment-tabs .pill-tab { border-radius: 10px; border-color: transparent; background: transparent; min-height: 48px; width: 100%; }
+        .segment-tabs .pill-tab.is-active { background: var(--accent); color: #fff; }
+        .modal-scroll { overflow-y: auto; min-height: 0; padding-right: 2px; }
+        .modal-actions { margin-top: 20px; }
+
+        /* Tutorial */
+        .tutorial-body { font-size: 14px; color: var(--muted); line-height: 1.7; }
+        .tutorial-body h3 { font-size: 16px; font-weight: 600; color: var(--text); margin-bottom: 10px; }
+        .tutorial-body ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
+        .tutorial-body a { color: var(--accent-strong); overflow-wrap: anywhere; }
+        .tutorial-body code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px;
+            overflow-wrap: anywhere;
+        }
+        .code-block {
+            margin-top: 6px; display: block; overflow-x: auto;
+            background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+            padding: 10px 12px; color: var(--success); white-space: pre-wrap; overflow-wrap: anywhere;
+        }
+        .kbd-chip {
+            display: inline-block; padding: 1px 7px; border-radius: 6px;
+            background: var(--surface-2); border: 1px solid var(--border);
+            color: var(--text); font-weight: 600; font-size: 12px;
+        }
+
+        /* History */
+        .history-list { display: flex; flex-direction: column; gap: 12px; overflow-y: auto; padding-right: 2px; min-height: 0; }
+        .history-empty { text-align: center; padding: 40px 12px; color: var(--muted); font-size: 14px; }
+        .history-item {
+            background: var(--surface-2); border: 1px solid var(--border);
+            border-radius: 14px; padding: 14px;
+            display: flex; flex-direction: column; gap: 8px; min-width: 0;
+        }
+        .history-item-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; min-width: 0; }
+        .history-item-title { min-width: 0; }
+        .history-item-topic {
+            font-size: 14px; font-weight: 600; color: var(--text);
+            overflow: hidden; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical;
+        }
+        .history-item-meta { font-size: 11px; color: var(--muted); }
+        .history-item-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+        .btn-history-load {
+            min-height: 40px; display: inline-flex; align-items: center; padding: 6px 12px;
+            border-radius: 10px; border: 1px solid var(--accent); background: var(--accent-soft);
+            color: var(--accent-strong); font-size: 12px; font-weight: 600;
+        }
+        .btn-history-delete {
+            width: 40px; height: 40px; min-width: 40px;
+            display: inline-flex; align-items: center; justify-content: center;
+            border-radius: 10px; background: none; border: 1px solid transparent; color: var(--muted);
+        }
+        .btn-history-delete:hover { color: var(--danger); background: var(--danger-soft); }
+        .history-item-text {
+            font-size: 12px; color: var(--muted);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+            overflow-wrap: anywhere;
+        }
+
+        /* ---------- Floating action buttons (kanan bawah) ---------- */
+        .fab {
+            position: fixed;
+            right: 16px;
+            z-index: 55;
+            width: 56px; height: 56px; min-width: 56px; min-height: 56px;
+            border-radius: 18px;
+            display: flex; align-items: center; justify-content: center;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--accent-strong);
+            box-shadow: 0 8px 24px rgb(0 0 0 / 0.20);
+            transition: background-color .15s ease, transform .15s ease;
+        }
+        .fab:active { transform: scale(0.96); }
+        .fab-generate {
+            bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px) + 16px);
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+        }
+        .fab-generate:hover { background: var(--accent-strong); }
+        .fab-generate:disabled { opacity: .5; cursor: not-allowed; }
+        @media (min-width: 720px) {
+            .fab { right: 24px; }
+            .fab-generate { bottom: 24px; }
+        }
+
+
+        /* Utility dipakai JS lama (class hidden/flex) — .hidden harus setelah .flex */
+        .flex { display: flex !important; }
+        .hidden { display: none !important; }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: .01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: .01ms !important;
+                scroll-behavior: auto !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast" role="status" aria-live="polite">
+        <div class="toast-inner">
+            <span id="toast-icon" class="toast-icon-success">
+                <svg class="w-5 h-5" width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+            </span>
+            <span id="toast-message">Berhasil disalin!</span>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="site-header">
+        <div class="container header-inner">
+            <div class="header-actions">
+                <!-- Tombol riwayat (ikon saja) di nav atas -->
+                <button type="button" onclick="toggleHistory()" class="btn-chip header-nav-btn" aria-label="Buka riwayat narasi" title="Riwayat narasi">
+                    <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                </button>
+            </div>
+        </div>
+    </header>
+    <!-- History Modal -->
+    <div id="history-modal" class="modal" hidden>
+        <div class="modal-card modal-card-history" role="dialog" aria-modal="true" aria-labelledby="history-title">
+            <div class="modal-head">
+                <h2 id="history-title" class="modal-title">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    Riwayat Narasi
+                </h2>
+                <div class="modal-head-actions">
+                    <button type="button" onclick="clearHistory()" class="btn-danger-ghost">Hapus Semua</button>
+                    <button type="button" onclick="toggleHistory()" class="btn-icon" aria-label="Tutup riwayat">
+                        <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                </div>
+            </div>
+            <div id="history-list" class="history-list">
+                <!-- History items injected here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="page-main">
+        <div class="container">
+            <div class="layout">
+
+                <!-- Left Column: Controls -->
+                <section id="form-card" class="form-column" aria-label="Form konfigurasi narasi">
+                    <div class="card">
+                        <h2 class="card-heading">
+                            <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
+                            Konfigurasi Narasi &amp; Musik
+                        </h2>
+
+                        <div class="form-stack">
+                            <!-- Judul / Topik -->
+                            <div class="field">
+                                <label for="topic" class="field-label">Judul atau Topik Narasi <span class="required">*</span></label>
+                                <textarea id="topic" rows="3" placeholder="Contoh: Perjalanan sunyi seorang pendaki menuju puncak Mahameru saat fajar menyingsing..." class="input"></textarea>
+                            </div>
+
+                            <!-- Durasi & Bahasa -->
+                            <div class="field-grid-2">
+                                <div class="field">
+                                    <label for="duration" class="field-label">Estimasi Durasi</label>
+                                    <select id="duration" class="input">
+                                        <option value="Singkat (30-45 detik)">Singkat (30-45 dtk)</option>
+                                        <option value="Sedang (1-2 menit)" selected>Sedang (1-2 mnt)</option>
+                                        <option value="Panjang (3-5 menit)">Panjang (3-5 mnt)</option>
+                                    </select>
+                                </div>
+                                <div class="field">
+                                    <label for="language" class="field-label">Bahasa Output</label>
+                                    <select id="language" class="input">
+                                        <option value="Bahasa Indonesia">Indonesia</option>
+                                        <option value="Bahasa Inggris">Inggris</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Jenis Suara -->
+                            <div class="field">
+                                <label for="voice" class="field-label">Jenis Suara Narator</label>
+                                <select id="voice" class="input">
+                                    <option value="Pria Dewasa Berat (Deep & Berwibawa)">Pria Dewasa Berat (Deep &amp; Berwibawa)</option>
+                                    <option value="Wanita Dewasa Lembut (Warm & Menenangkan)">Wanita Dewasa Lembut (Warm &amp; Menenangkan)</option>
+                                    <option value="Pria Muda Energik (Dinamis & Antusias)">Pria Muda Energik (Dinamis &amp; Antusias)</option>
+                                    <option value="Wanita Muda Ceria (Bright & Ramah)">Wanita Muda Ceria (Bright &amp; Ramah)</option>
+                                    <option value="Narator Dokumenter Klasik (Tenang & Informatif)">Narator Dokumenter Klasik (Tenang &amp; Informatif)</option>
+                                    <option value="Suara Bisikan Misterius (Intimate & Whispery)">Suara Bisikan Misterius (Intimate &amp; Whispery)</option>
+                                    <option value="Kakek Bijaksana (Serak Halus & Penuh Pengalaman)">Kakek Bijaksana (Serak Halus &amp; Penuh Pengalaman)</option>
+                                </select>
+                            </div>
+
+                            <!-- Mood & Genre Musik -->
+                            <div class="field-grid-responsive">
+                                <div class="field">
+                                    <label for="mood" class="field-label">Mood / Suasana</label>
+                                    <select id="mood" class="input">
+                                        <option value="Epik & Megah">Epik &amp; Megah</option>
+                                        <option value="Melankolis & Haru">Melankolis &amp; Haru</option>
+                                        <option value="Tenang & Meditatif">Tenang &amp; Meditatif</option>
+                                        <option value="Misterius & Tegang">Misterius &amp; Tegang</option>
+                                        <option value="Ceria & Optimis">Ceria &amp; Optimis</option>
+                                        <option value="Romantis & Hangat">Romantis &amp; Hangat</option>
+                                        <option value="Horor / Mencekam">Horor / Mencekam</option>
+                                        <option value="Profesional & Korporat">Profesional &amp; Korporat</option>
+                                    </select>
+                                </div>
+                                <div class="field">
+                                    <label for="genre" class="field-label">Genre Musik Latar</label>
+                                    <select id="genre" class="input">
+                                        <option value="Cinematic Orchestral">Cinematic Orchestral</option>
+                                        <option value="Ambient / Atmospheric Drone">Ambient / Drone</option>
+                                        <option value="Lo-Fi Chillhop">Lo-Fi Chillhop</option>
+                                        <option value="Acoustic Folk / Gitar">Acoustic Folk / Gitar</option>
+                                        <option value="Piano Solo Minimalis">Piano Solo Minimalis</option>
+                                        <option value="Synthwave / Retro">Synthwave / Retro</option>
+                                        <option value="Jazz Lounge">Jazz Lounge</option>
+                                        <option value="Musik Tradisional Nusantara">Tradisional Nusantara</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Opsi Selipkan Chorus -->
+                            <div class="switch-row">
+                                <div class="switch-text">
+                                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"></path></svg>
+                                    <div>
+                                        <label for="include-chorus" class="switch-title">Selipkan Chorus / Reff Lagu</label>
+                                        <span class="switch-desc">Menyisipkan bait chorus nyanyian yang sesuai topik, mood, &amp; genre ke dalam narasi.</span>
+                                    </div>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" id="include-chorus">
+                                    <span class="track" aria-hidden="true"></span>
+                                </label>
+                            </div>
+
+                            <!-- Opsi Outro Nyanyian -->
+                            <div class="switch-row switch-row-outro">
+                                <div class="switch-text">
+                                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"></path></svg>
+                                    <div>
+                                        <label for="include-outro" class="switch-title">Tambahkan Outro Nyanyian</label>
+                                        <span class="switch-desc">Menambahkan bait nyanyian penutup yang melodis di akhir narasi.</span>
+                                    </div>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" id="include-outro">
+                                    <span class="track" aria-hidden="true"></span>
+                                </label>
+                            </div>
+
+                            <!-- Efek Audio Narasi -->
+                            <div class="field">
+                                <span class="field-label" id="effects-label">Efek Audio Narasi (Pilih satu atau lebih)</span>
+                                <div class="effects-dropdown">
+                                    <button type="button" class="input effects-toggle" id="effects-toggle" aria-haspopup="true" aria-expanded="false" aria-controls="effects-container">
+                                        <span id="effects-summary">Tanpa efek khusus (Natural/Dry)</span>
+                                        <svg class="effects-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                                    </button>
+                                    <div class="chips-wrap effects-panel" id="effects-container" role="group" aria-labelledby="effects-label" hidden>
+                                    <label class="chip">
+                                        <input type="checkbox" value="Reverb (Ruang Luas)" checked>
+                                        <span class="chip-label">Reverb</span>
+                                    </label>
+                                    <label class="chip">
+                                        <input type="checkbox" value="Echo / Delay">
+                                        <span class="chip-label">Echo / Delay</span>
+                                    </label>
+                                    <label class="chip">
+                                        <input type="checkbox" value="Warmth / Bass Boost" checked>
+                                        <span class="chip-label">Warmth / Bass Boost</span>
+                                    </label>
+                                    <label class="chip">
+                                        <input type="checkbox" value="Studio Compression (Crisp)">
+                                        <span class="chip-label">Studio Crisp</span>
+                                    </label>
+                                    <label class="chip">
+                                        <input type="checkbox" value="Radio / Vintage Filter">
+                                        <span class="chip-label">Radio Vintage</span>
+                                    </label>
+                                    <label class="chip">
+                                        <input type="checkbox" value="Airy / Whisper EQ">
+                                        <span class="chip-label">Airy / Whisper</span>
+                                    </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <p class="field-hint">Klik tombol petir di kanan bawah layar untuk membuat prompt narasi &amp; musik.</p>
+                        </div>
+                    </div>
+                </section>
+                <!-- Right Column: Output -->
+                <section id="output-card" class="output-column" aria-label="Hasil prompt">
+                    <div class="card output-card">
+                        <div class="output-header">
+                            <div class="output-title-group">
+                                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                                <h2 class="card-heading" style="margin-bottom:0">Hasil Prompt &amp; Aransemen</h2>
+                                <span id="total-char-count" class="char-count">0 / 3000</span>
+                            </div>
+
+                            <div class="output-actions">
+                                <button type="button" id="copy-btn" onclick="copyOutput()" disabled class="btn-secondary" aria-label="Salin hasil prompt">
+                                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                                    Salin
+                                </button>
+                                <button type="button" id="export-btn" onclick="exportTxt()" disabled class="btn-secondary btn-accent-soft" aria-label="Unduh hasil sebagai file TXT">
+                                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                                    Export .TXT
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Empty State -->
+                        <div id="empty-state" class="state-box">
+                            <div class="state-icon" aria-hidden="true">
+                                <svg width="32" height="32" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"></path></svg>
+                            </div>
+                            <p class="state-title">Belum ada prompt yang dibuat</p>
+                            <p class="state-desc">Isi judul atau topik narasi di sebelah kiri, sesuaikan karakter suara, mood, genre musik, dan efek audio, lalu klik tombol Buat Prompt.</p>
+                        </div>
+
+                        <!-- Loading State -->
+                        <div id="loading-state" class="state-box hidden" role="status" aria-live="polite">
+                            <div class="spinner" aria-hidden="true"></div>
+                            <p class="state-title">Meracik narasi &amp; aransemen musik...</p>
+                            <p id="loading-sub" class="state-desc">Menghubungi AI Engine</p>
+                            <button type="button" id="cancel-btn" onclick="cancelGenerate()" class="btn-secondary">Batalkan</button>
+                        </div>
+
+                        <!-- Output Content -->
+                        <div id="output-container" class="output-stack hidden">
+                            <!-- Dedicated Suno Prompt Box (Guaranteed <= 200 chars) -->
+                            <div class="suno-box">
+                                <div class="suno-box-head">
+                                    <span class="suno-box-title">Prompt Style Suno AI (Otomatis Dibatasi)</span>
+                                    <div class="suno-box-meta">
+                                        <span id="suno-char-count" class="char-count">0 / 200</span>
+                                        <button type="button" onclick="copySunoPrompt()" class="btn-mini" aria-label="Salin prompt Suno">Salin Suno</button>
+                                    </div>
+                                </div>
+                                <input type="text" id="suno-prompt-text" readonly class="input" aria-label="Prompt Suno">
+                            </div>
+
+                            <textarea id="output-text" readonly class="output-textarea" aria-label="Hasil prompt narasi dan musik"></textarea>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+        NarasiKreasi &copy; 2026 — Dibangun oleh <strong>Budijoi</strong>
+    </footer>
+
+    <!-- Floating button: generate, kanan bawah -->
+    <button type="button" id="generate-btn" class="fab fab-generate" onclick="generatePrompt()" aria-label="Buat Prompt Narasi & Musik" title="Buat Prompt Narasi & Musik">
+        <svg width="26" height="26" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+    </button>
+
+    <!-- Bottom Navbar (mobile) -->
+    <nav class="bottom-nav" aria-label="Navigasi utama">
+        <a class="bottom-nav-item" href="#form-card" aria-label="Ke form konfigurasi">
+            <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
+            <span>Form</span>
+        </a>
+        <a class="bottom-nav-item" href="#output-card" aria-label="Ke hasil prompt">
+            <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+            <span>Hasil</span>
+        </a>
+    </nav>
+    <script>        // State Management
+        let appSettings = {
+            provider: localStorage.getItem('nk_provider') || 'gemini',
+            geminiKey: localStorage.getItem('nk_gemini_key') || '',
+            geminiModel: localStorage.getItem('nk_gemini_model') || 'gemini-3-flash-preview',
+            ollamaUrl: localStorage.getItem('nk_ollama_url') || 'http://localhost:11434',
+            ollamaModel: localStorage.getItem('nk_ollama_model') || 'llama3'
+        };
+
+        // Pengaturan AI (API key, model, Ollama, provider) diatur terpusat di
+        // Pengaturan Kreasi Studio (menu utama). appSettings di atas dibaca dari
+        // storage yang sama, jadi modul ini langsung memakai nilai terbaru saat dimuat.
+
+        // Modal helpers (bottom sheet di mobile, centered di desktop via CSS)
+        function openModal(modal) {
+            modal.hidden = false;
+            document.body.classList.add('modal-open');
+        }
+
+        function closeModal(modal) {
+            modal.hidden = true;
+            if (!document.querySelector('.modal:not([hidden])')) {
+                document.body.classList.remove('modal-open');
+            }
+        }
+
+        function toggleModal(modal) {
+            if (modal.hidden) { openModal(modal); } else { closeModal(modal); }
+        }
+
+        // Toast Notification Helper
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toast-message');
+            const iconEl = document.getElementById('toast-icon');
+            
+            msgEl.textContent = message;
+            if (isError) {
+                iconEl.className = 'toast-icon-error';
+                iconEl.innerHTML = '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>';
+            } else {
+                iconEl.className = 'toast-icon-success';
+                iconEl.innerHTML = '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>';
+            }
+
+            toast.classList.add('show');
+            clearTimeout(showToast._timer);
+            showToast._timer = setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // Teruskan error yang tertangani ke Log terpusat di aplikasi utama.
+        function logToParent(message, detail) {
+            try {
+                if (window.parent !== window) {
+                    window.parent.postMessage({
+                        type: 'ks:log',
+                        source: 'Narasi Kreasi',
+                        message: String(message || ''),
+                        detail: detail ? String(detail) : ''
+                    }, '*');
+                }
+            } catch (e) { /* abaikan */ }
+        }
+        // API key diatur di Pengaturan Kreasi Studio (menu utama).
+        function openCentralSettings() {
+            try { if (window.parent !== window) window.parent.postMessage('ks:open-settings', '*'); } catch (e) { /* abaikan */ }
+        }
+
+        // Build System & User Prompt
+        function buildPromptPayload() {
+            const topic = document.getElementById('topic').value.trim();
+            const duration = document.getElementById('duration').value;
+            const language = document.getElementById('language').value;
+            const voice = document.getElementById('voice').value;
+            const mood = document.getElementById('mood').value;
+            const genre = document.getElementById('genre').value;
+            const includeChorus = document.getElementById('include-chorus').checked;
+            const includeOutro = document.getElementById('include-outro').checked;
+            
+            const effectCheckboxes = document.querySelectorAll('#effects-container input[type="checkbox"]:checked');
+            const effects = Array.from(effectCheckboxes).map(cb => cb.value);
+            const effectsText = effects.length > 0 ? effects.join(', ') : 'Tanpa efek khusus (Natural/Dry)';
+
+            const chorusInstruction = includeChorus
+                ? `\n- WAJIB menyisipkan 1 bagian [CHORUS - Dinyanyikan] (berupa nyanyian/reff lagu 4 baris yang berima, ritmis, dan melodis) di tengah atau puncak emosional NASKAH NARASI. Pastikan bagian ini jelas ditandai sebagai nyanyian (bukan narasi lisan), selaras dengan topik "${topic}", bernuansa ${mood}, dan cocok dengan genre ${genre}.`
+                : '';
+
+            const outroInstruction = includeOutro
+                ? `\n- WAJIB menambahkan 1 bagian [OUTRO - Dinyanyikan] (berupa nyanyian penutup 2-4 baris yang berima, ritmis, dan melodis) di akhir NASKAH NARASI sebagai penutup yang berkesan, selaras dengan topik "${topic}", bernuansa ${mood}, dan cocok dengan genre ${genre}.`
+                : '';
+
+            const vocalTags = [];
+            if (includeChorus) vocalTags.push('sung chorus');
+            if (includeOutro) vocalTags.push('sung outro');
+            const sunoVocalNote = vocalTags.length > 0
+                ? ` Sertakan tag vokal nyanyian seperti "${vocalTags.join(', ')}, melodic vocals" agar bagian tersebut dinyanyikan.`
+                : '';
+
+            const systemInstruction = `Anda adalah sutradara audio, penulis naskah profesional, dan komposer musik. Tugas Anda adalah membuatkan prompt narasi lengkap beserta detail aransemen musik latar belakangnya.
+ATURAN FORMAT:
+- DILARANG menggunakan tanda bintang (*) atau format markdown bold/italic. Gunakan teks biasa dengan huruf kapital untuk judul bagian.
+- Total keseluruhan teks output WAJIB ringkas dan TIDAK BOLEH melebihi 2500 karakter agar muat di batas limit Suno AI.
+- Berikan output yang terstruktur, jelas, dan siap digunakan.`;
+
+            const extraSectionsText = [
+                includeChorus ? 'menyelipkan bagian [CHORUS - Dinyanyikan] di dalamnya' : '',
+                includeOutro ? 'menambahkan bagian [OUTRO - Dinyanyikan] di akhir' : ''
+            ].filter(Boolean).join(' serta ');
+
+            const userPrompt = `Buatkan konsep dan prompt lengkap untuk narasi dengan detail berikut:
+- Judul/Topik: ${topic}
+- Estimasi Durasi: ${duration}
+- Bahasa Output: ${language}
+- Jenis Suara Narator: ${voice}
+- Mood/Suasana: ${mood}
+- Genre Musik Latar: ${genre}
+- Efek Audio Narasi: ${effectsText}
+- Sisipkan Chorus Lagu: ${includeChorus ? 'Ya, selipkan [CHORUS - Dinyanyikan] yang menyatu dengan narasi' : 'Tidak'}
+- Tambahkan Outro Nyanyian: ${includeOutro ? 'Ya, tambahkan [OUTRO - Dinyanyikan] di akhir narasi' : 'Tidak'}${chorusInstruction}${outroInstruction}
+
+Format output wajib mengikuti 4 bagian berikut (tanpa tanda bintang *):
+1. KONSEP & ARAHAN NARASI (Gaya penyampaian, intonasi, pacing/tempo bicara, dan penekanan emosi)
+2. NASKAH NARASI (Tulis naskah lengkap sesuai topik dan estimasi durasi${extraSectionsText ? ', dengan ' + extraSectionsText : ''})
+3. DETAIL ARANSEMEN MUSIK LATAR (Instrumen utama, tempo BPM, progresi suasana dari awal hingga akhir, dan penerapan efek audio)
+4. PROMPT SIAP PAKAI SUNO (Buat 1 baris tag gaya musik dalam bahasa Inggris, dipisahkan koma, WAJIB sangat singkat di bawah 160 karakter agar tidak melebihi batas Suno AI.${sunoVocalNote})`;
+
+            return { systemInstruction, userPrompt };
+        }
+
+        // Helper untuk memotong teks agar maksimal 200 karakter tanpa memotong kata/tag di tengah
+        function truncateToLimit(text, maxLen = 200) {
+            let clean = text.replace(/\*/g, '').replace(/["']/g, '').trim();
+            if (clean.length <= maxLen) return clean;
+            let sliced = clean.slice(0, maxLen);
+            const lastComma = sliced.lastIndexOf(',');
+            const lastSpace = sliced.lastIndexOf(' ');
+            if (lastComma > maxLen * 0.6) {
+                return sliced.slice(0, lastComma).trim();
+            } else if (lastSpace > maxLen * 0.6) {
+                return sliced.slice(0, lastSpace).trim();
+            }
+            return sliced.trim();
+        }
+
+        // Batalkan proses generate yang sedang berjalan (AbortController)
+        let generateController = null;
+
+        function cancelGenerate() {
+            if (generateController) generateController.abort();
+        }
+
+        function makeAbortError() {
+            const err = new Error('Dibatalkan');
+            err.name = 'AbortError';
+            return err;
+        }
+
+        // Main Generate Function
+        async function generatePrompt() {
+            const topic = document.getElementById('topic').value.trim();
+            if (!topic) {
+                showToast('Harap masukkan judul atau topik narasi terlebih dahulu!', true);
+                document.getElementById('topic').focus();
+                return;
+            }
+
+            // Jangan panggil API tanpa API key: arahkan ke Pengaturan terpusat.
+            if (appSettings.provider === 'gemini' && !String(appSettings.geminiKey || '').trim()) {
+                showToast('Masukkan Gemini API Key terlebih dahulu di Pengaturan Kreasi Studio (menu utama).', true);
+                openCentralSettings();
+                return;
+            }
+
+            const btn = document.getElementById('generate-btn');
+            const emptyState = document.getElementById('empty-state');
+            const loadingState = document.getElementById('loading-state');
+            const loadingSub = document.getElementById('loading-sub');
+            const outputContainer = document.getElementById('output-container');
+            const outputText = document.getElementById('output-text');
+
+            btn.disabled = true;
+            generateController = new AbortController();
+            emptyState.classList.add('hidden');
+            outputContainer.classList.add('hidden');
+            loadingState.classList.remove('hidden');
+            loadingState.classList.add('flex');
+
+            const { systemInstruction, userPrompt } = buildPromptPayload();
+
+            try {
+                let resultText = '';
+                if (appSettings.provider === 'gemini') {
+                    loadingSub.textContent = `Menggunakan Google Gemini (${appSettings.geminiModel})...`;
+                    resultText = await callGeminiWithBackoff(systemInstruction, userPrompt, 3, 1000, generateController ? generateController.signal : null);
+                } else {
+                    loadingSub.textContent = `Menggunakan Ollama Lokal (${appSettings.ollamaModel})...`;
+                    resultText = await callOllama(systemInstruction, userPrompt, generateController ? generateController.signal : null);
+                }
+
+                // Hapus karakter tanda bintang (*) yang tersisa dari output AI
+                resultText = resultText.replace(/\*/g, '');
+
+                // Batasi keseluruhan teks maksimal 3000 karakter (batas limit Suno)
+                if (resultText.length > 3000) {
+                    resultText = resultText.slice(0, 2997).trim() + '...';
+                }
+
+                // Ekstrak bagian 4 (Prompt Suno) dan pastikan maksimal 200 karakter
+                let sunoPrompt = '';
+                const sunoMatch = resultText.match(/4\.\s*PROMPT SIAP PAKAI SUNO[^\n]*\n+([^\n]+)/i);
+                if (sunoMatch && sunoMatch[1]) {
+                    sunoPrompt = truncateToLimit(sunoMatch[1], 200);
+                    resultText = resultText.replace(sunoMatch[1], sunoPrompt);
+                } else {
+                    const genre = document.getElementById('genre').value;
+                    const mood = document.getElementById('mood').value;
+                    const includeChorus = document.getElementById('include-chorus').checked;
+                    const includeOutro = document.getElementById('include-outro').checked;
+                    const extraTags = [];
+                    if (includeChorus) extraTags.push('sung chorus');
+                    if (includeOutro) extraTags.push('sung outro');
+                    if (extraTags.length > 0) extraTags.push('melodic vocals');
+                    const extraTag = extraTags.length > 0 ? `, ${extraTags.join(', ')}` : '';
+                    sunoPrompt = truncateToLimit(`${genre}, ${mood}, cinematic background music, narration friendly, warm${extraTag}`, 200);
+                }
+
+                const sunoInput = document.getElementById('suno-prompt-text');
+                const sunoCount = document.getElementById('suno-char-count');
+                sunoInput.value = sunoPrompt;
+                sunoCount.textContent = `${sunoPrompt.length} / 200`;
+
+                outputText.value = resultText;
+                document.getElementById('total-char-count').textContent = `${resultText.length} / 3000`;
+
+                saveToHistory(topic, resultText, sunoPrompt);
+
+                loadingState.classList.add('hidden');
+                loadingState.classList.remove('flex');
+                outputContainer.classList.remove('hidden');
+                outputContainer.classList.add('flex');
+
+                document.getElementById('copy-btn').disabled = false;
+                document.getElementById('export-btn').disabled = false;
+                showToast('Prompt narasi & musik berhasil dibuat!');
+            } catch (error) {
+                loadingState.classList.add('hidden');
+                loadingState.classList.remove('flex');
+                emptyState.classList.remove('hidden');
+                if (error && error.name === 'AbortError') {
+                    showToast('Proses pembuatan dibatalkan.');
+                } else {
+                    const errMsg = (error && error.message) || 'Terjadi kesalahan saat menghubungi AI.';
+                    showToast(errMsg, true);
+                    logToParent(errMsg, error && error.stack ? String(error.stack) : '');
+                }
+            } finally {
+                btn.disabled = false;
+                generateController = null;
+            }
+        }
+
+        // Gemini API Call with Exponential Backoff (hanya untuk error sementara)
+        function isTransientGeminiError(err) {
+            if (!err) return false;
+            if (err.name === 'TypeError') return true; // error jaringan / CORS
+            const status = Number(err.status || 0);
+            if (status) return status === 429 || status === 408 || (status >= 500 && status <= 599);
+            const message = String(err.message || '');
+            return /high demand|overloaded|temporarily unavailable|try again later|RESOURCE_EXHAUSTED|UNAVAILABLE|INTERNAL|deadline exceeded|failed to fetch/i.test(message);
+        }
+
+        async function callGeminiWithBackoff(systemInstruction, userPrompt, retries = 3, delay = 1000, signal = null) {
+            const apiKey = appSettings.geminiKey || "";
+            const modelName = appSettings.geminiModel || "gemini-3-flash-preview";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
+            const payload = {
+                contents: [{ parts: [{ text: userPrompt }] }],
+                systemInstruction: { parts: [{ text: systemInstruction }] }
+            };
+
+            for (let attempt = 0; attempt <= retries; attempt++) {
+                if (signal && signal.aborted) throw makeAbortError();
+                let lastError = null;
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload),
+                        signal: signal
+                    });
+
+                    if (!response.ok) {
+                        const errData = await response.json().catch(() => ({}));
+                        lastError = new Error(errData.error?.message || `HTTP Error ${response.status}`);
+                        lastError.status = response.status;
+                    } else {
+                        const data = await response.json();
+                        const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                        if (text) return text;
+                        const reason = data.promptFeedback?.blockReason;
+                        lastError = new Error(reason ? `Respons Gemini diblokir: ${reason}.` : 'Respons dari Gemini kosong.');
+                        lastError.status = response.status;
+                    }
+                } catch (err) {
+                    if ((signal && signal.aborted) || (err && err.name === 'AbortError')) throw makeAbortError();
+                    lastError = err;
+                }
+
+                // Error permanen (mis. API key salah / 403 / 400) tidak perlu diulang.
+                if (!isTransientGeminiError(lastError) || attempt === retries) throw lastError;
+                await new Promise(r => setTimeout(r, delay * Math.pow(2, attempt)));
+            }
+        }
+
+        // Ollama Local API Call
+        async function callOllama(systemInstruction, userPrompt, signal = null) {
+            const url = `${appSettings.ollamaUrl}/api/generate`;
+            const payload = {
+                model: appSettings.ollamaModel,
+                prompt: `${systemInstruction}\n\n${userPrompt}`,
+                stream: false
+            };
+
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+                signal: signal
+            });
+
+            if (!response.ok) {
+                throw new Error(`Ollama Error: HTTP ${response.status}`);
+            }
+
+            const data = await response.json();
+            if (!data.response) {
+                throw new Error('Respons dari Ollama kosong.');
+            }
+            return data.response;
+        }
+
+        // Copy Suno Prompt
+        function copySunoPrompt() {
+            const sunoInput = document.getElementById('suno-prompt-text');
+            if (!sunoInput.value) return;
+
+            sunoInput.select();
+            sunoInput.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+                showToast('Prompt Suno (<= 200 karakter) berhasil disalin!');
+            } catch (err) {
+                showToast('Gagal menyalin prompt Suno.', true);
+            }
+            window.getSelection().removeAllRanges();
+        }
+
+        // Copy to Clipboard
+        function copyOutput() {
+            const outputText = document.getElementById('output-text');
+            if (!outputText.value) return;
+
+            outputText.select();
+            outputText.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+                showToast('Teks berhasil disalin ke clipboard!');
+            } catch (err) {
+                showToast('Gagal menyalin teks.', true);
+            }
+            window.getSelection().removeAllRanges();
+        }
+
+        // Export to .TXT
+        function exportTxt() {
+            const content = document.getElementById('output-text').value;
+            if (!content) return;
+
+            const topic = document.getElementById('topic').value.trim().slice(0, 30).replace(/[^a-zA-Z0-9]/g, '_') || 'NarasiKreasi';
+            const filename = `NarasiKreasi_${topic}.txt`;
+
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast(`File ${filename} berhasil diunduh!`);
+        }
+
+        // History Management
+        function getHistory() {
+            try {
+                return JSON.parse(localStorage.getItem('nk_history')) || [];
+            } catch {
+                return [];
+            }
+        }
+
+        function saveToHistory(topic, fullText, sunoPrompt) {
+            const history = getHistory();
+            const newItem = {
+                id: Date.now().toString(),
+                topic: topic,
+                fullText: fullText,
+                sunoPrompt: sunoPrompt,
+                date: new Date().toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' })
+            };
+            history.unshift(newItem);
+            if (history.length > 20) history.pop(); // Simpan maksimal 20 riwayat terakhir
+            localStorage.setItem('nk_history', JSON.stringify(history));
+        }
+
+        function toggleHistory() {
+            const modal = document.getElementById('history-modal');
+            if (modal.hidden) {
+                renderHistory();
+                openModal(modal);
+            } else {
+                closeModal(modal);
+            }
+        }
+
+        function renderHistory() {
+            const listEl = document.getElementById('history-list');
+            const history = getHistory();
+            listEl.replaceChildren();
+
+            if (history.length === 0) {
+                const emptyEl = document.createElement('div');
+                emptyEl.className = 'history-empty';
+                emptyEl.textContent = 'Belum ada riwayat narasi yang tersimpan.';
+                listEl.appendChild(emptyEl);
+                return;
+            }
+
+            history.forEach(item => {
+                const fullText = typeof item.fullText === 'string' ? item.fullText : '';
+                const card = document.createElement('div');
+                card.className = 'history-item';
+
+                const head = document.createElement('div');
+                head.className = 'history-item-head';
+
+                const titleWrap = document.createElement('div');
+                titleWrap.className = 'history-item-title';
+                const topicEl = document.createElement('h3');
+                topicEl.className = 'history-item-topic';
+                topicEl.textContent = item.topic;
+                const metaEl = document.createElement('span');
+                metaEl.className = 'history-item-meta';
+                metaEl.textContent = `${item.date || ''} \u2022 ${fullText.length} karakter`;
+                titleWrap.appendChild(topicEl);
+                titleWrap.appendChild(metaEl);
+
+                const actions = document.createElement('div');
+                actions.className = 'history-item-actions';
+
+                const loadBtn = document.createElement('button');
+                loadBtn.type = 'button';
+                loadBtn.className = 'btn-history-load';
+                loadBtn.textContent = 'Muat';
+                loadBtn.setAttribute('aria-label', 'Muat item riwayat ini');
+                loadBtn.addEventListener('click', () => loadHistoryItem(item.id));
+
+                const deleteBtn = document.createElement('button');
+                deleteBtn.type = 'button';
+                deleteBtn.className = 'btn-history-delete';
+                deleteBtn.title = 'Hapus';
+                deleteBtn.setAttribute('aria-label', 'Hapus item riwayat ini');
+                deleteBtn.innerHTML = '<svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>';
+                deleteBtn.addEventListener('click', () => deleteHistoryItem(item.id));
+
+                actions.appendChild(loadBtn);
+                actions.appendChild(deleteBtn);
+                head.appendChild(titleWrap);
+                head.appendChild(actions);
+
+                const textEl = document.createElement('p');
+                textEl.className = 'history-item-text';
+                textEl.textContent = fullText;
+
+                card.appendChild(head);
+                card.appendChild(textEl);
+                listEl.appendChild(card);
+            });
+        }
+        function loadHistoryItem(id) {
+            const history = getHistory();
+            const item = history.find(h => h.id === id);
+            if (!item) return;
+
+            const fullText = typeof item.fullText === 'string' ? item.fullText : '';
+            document.getElementById('topic').value = item.topic || '';
+            document.getElementById('output-text').value = fullText;
+            document.getElementById('total-char-count').textContent = `${fullText.length} / 3000`;
+            document.getElementById('suno-prompt-text').value = item.sunoPrompt || '';
+            document.getElementById('suno-char-count').textContent = `${(item.sunoPrompt || '').length} / 200`;
+
+            document.getElementById('empty-state').classList.add('hidden');
+            document.getElementById('output-container').classList.remove('hidden');
+            document.getElementById('output-container').classList.add('flex');
+            document.getElementById('copy-btn').disabled = false;
+            document.getElementById('export-btn').disabled = false;
+
+            toggleHistory();
+            showToast('Riwayat berhasil dimuat!');
+        }
+
+        function deleteHistoryItem(id) {
+            const history = getHistory().filter(h => h.id !== id);
+            localStorage.setItem('nk_history', JSON.stringify(history));
+            renderHistory();
+            showToast('Item riwayat dihapus.');
+        }
+
+        function clearHistory() {
+            localStorage.removeItem('nk_history');
+            renderHistory();
+            showToast('Semua riwayat telah dibersihkan.');
+        }
+
+        // Modal: klik backdrop atau tekan Escape untuk menutup
+        document.querySelectorAll('.modal').forEach(modal => {
+            modal.addEventListener('click', event => {
+                if (event.target === modal) closeModal(modal);
+            });
+        });
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape') {
+                document.querySelectorAll('.modal').forEach(modal => closeModal(modal));
+            }
+        });
+
+    </script>
+    <script>
+        // Error diteruskan ke Log terpusat di aplikasi utama Kreasi Studio.
+        window.addEventListener('error', function (e) {
+            try {
+                if (window.parent !== window && e && e.message) {
+                    window.parent.postMessage({ type: 'ks:log', source: 'Narasi Kreasi', message: e.message, detail: (e.filename || '') + ':' + (e.lineno || '') }, '*');
+                }
+            } catch (err) { /* abaikan */ }
+        });
+        window.addEventListener('unhandledrejection', function (e) {
+            try {
+                if (window.parent !== window) {
+                    var r = e && e.reason;
+                    window.parent.postMessage({ type: 'ks:log', source: 'Narasi Kreasi', message: (r && r.message) || String(r || 'Unhandled Rejection') }, '*');
+                }
+            } catch (err) { /* abaikan */ }
+        });
+    </script>
+    <script>
+        // Dropdown efek audio: tombol ringkasan + panel chips (checkbox tetap sumber data generate).
+        (function () {
+            var toggle = document.getElementById('effects-toggle');
+            var panel = document.getElementById('effects-container');
+            var summary = document.getElementById('effects-summary');
+            if (!toggle || !panel || !summary) return;
+            function updateSummary() {
+                var vals = [];
+                panel.querySelectorAll('input[type="checkbox"]:checked').forEach(function (cb) { vals.push(cb.value); });
+                summary.textContent = vals.length ? vals.join(', ') : 'Tanpa efek khusus (Natural/Dry)';
+            }
+            toggle.addEventListener('click', function () {
+                var willOpen = panel.hidden;
+                panel.hidden = !willOpen;
+                toggle.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+            });
+            document.addEventListener('click', function (e) {
+                if (!panel.hidden && !e.target.closest('.effects-dropdown')) {
+                    panel.hidden = true;
+                    toggle.setAttribute('aria-expanded', 'false');
+                }
+            });
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && !panel.hidden) {
+                    panel.hidden = true;
+                    toggle.setAttribute('aria-expanded', 'false');
+                }
+            });
+            panel.querySelectorAll('input[type="checkbox"]').forEach(function (cb) {
+                cb.addEventListener('change', updateSummary);
+            });
+            updateSummary();
+        })();
+    </script>
+</body>
+</html>

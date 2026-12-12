@@ -1,0 +1,1949 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JoiVis v.2 - Audio Visualizer Studio</title>
+<script>
+/* Terapkan tema sebelum render pertama (hindari kedip): tersimpan -> ikuti prefers-color-scheme */
+try{var t=localStorage.getItem('joivis_theme');if(t==='dark'||t==='light'){document.documentElement.classList.toggle('dark',t==='dark');}else if(window.matchMedia('(prefers-color-scheme: dark)').matches){document.documentElement.classList.add('dark');}else{document.documentElement.classList.remove('dark');}}catch(e){}
+</script>
+<!-- Font web dipertahankan: ini fitur aplikasi (pilihan font teks/lirik yang digambar di canvas), bukan sekadar font UI. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Cinzel:wght@700&family=DM+Sans:wght@400;600;700&family=Great+Vibes&family=Lobster&family=Montserrat:wght@400;700;900&family=Orbitron:wght@700&family=Oswald:wght@600&family=Pacifico&family=Playfair+Display:wght@700&family=Poppins:wght@400;600;800&family=Press+Start+2P&family=Raleway:wght@600;800&family=Roboto+Slab:wght@700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f6f4; --surface:#ffffff; --surface-2:#f3f1ec; --border:#e4e1da;
+  --text:#1c1917; --muted:#6f6a63;
+  --accent:#ea580c; --accent-strong:#c2410c; --accent-soft:#fff2e8;
+  --video-bg:#141210; --header-bg:rgba(255,255,255,.85);
+  --shadow:0 1px 2px rgba(28,25,23,.06),0 8px 24px rgba(28,25,23,.05);
+  color-scheme:light;
+}
+html.dark{
+  --bg:#121110; --surface:#1e1d1b; --surface-2:#282623; --border:#37342f;
+  --text:#f5f3f0; --muted:#a8a29e;
+  --accent:#ea580c; --accent-strong:#fb923c; --accent-soft:#38220f;
+  --video-bg:#0c0a09; --header-bg:rgba(18,17,16,.85);
+  --shadow:0 1px 2px rgba(0,0,0,.35),0 8px 24px rgba(0,0,0,.25);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+.hidden{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+::selection{background:var(--accent-soft)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+button{font-family:inherit}
+svg.ic{width:20px;height:20px;flex:none}
+svg.ic-sm{width:16px;height:16px}
+svg.ic-lg{width:28px;height:28px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+option{background:var(--surface);color:var(--text)}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:999px}
+
+/* ---------- Header ---------- */
+.app-header{position:sticky;top:0;z-index:40;background:var(--header-bg);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+.header-inner{max-width:1120px;margin:0 auto;padding:10px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;margin-right:auto}
+.logo{width:42px;height:42px;border-radius:12px;background:var(--accent);color:#fff;display:grid;place-items:center;flex:none;box-shadow:0 4px 14px rgba(234,88,12,.35)}
+.brand-text{min-width:0}
+.brand-text h1{margin:0;font-size:17px;font-weight:800;letter-spacing:-.02em;line-height:1.1;white-space:nowrap}
+.brand-text span{display:block;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent-strong)}
+.icon-btn{width:42px;height:42px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);display:grid;place-items:center;cursor:pointer;flex:none}
+.icon-btn:hover{border-color:var(--accent);color:var(--accent-strong)}
+.icon-sun{display:none}
+html.dark .icon-sun{display:block}
+html.dark .icon-moon{display:none}
+.header-inner{position:relative}
+.header-actions{display:flex;gap:8px;align-items:center;flex:none;margin-left:auto}
+.btn-render-icon{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 4px 14px rgba(234,88,12,.35)}
+.btn-render-icon:hover{background:var(--accent-strong);border-color:var(--accent-strong);color:#fff}
+.settings-popover{position:absolute;right:16px;top:calc(100% + 6px);z-index:55;width:min(320px,calc(100vw - 32px));background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:0 18px 44px rgba(0,0,0,.22);padding:16px;display:flex;flex-direction:column;gap:12px}
+.settings-title{margin:0;font-size:13px;font-weight:800}
+@media(max-width:719px){.settings-popover{right:12px}}
+@media(max-width:479px){.brand-text{display:none}}
+
+/* ---------- Shell & layout ---------- */
+.shell{max-width:1120px;margin:0 auto;padding:16px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.stage-col{display:flex;flex-direction:column;gap:16px;min-width:0}
+@media(min-width:960px){
+  .layout{grid-template-columns:minmax(0,1fr) 392px;align-items:start}
+  .panel{position:sticky;top:92px;max-height:calc(100dvh - 108px)}
+}
+@media(min-width:720px){.shell{padding:24px}}
+
+/* ---------- Cards & preview ---------- */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);padding:16px;min-width:0}
+.preview-card{background:var(--video-bg);border:1px solid var(--border);border-radius:20px;box-shadow:var(--shadow);padding:12px;display:flex;align-items:center;justify-content:center;min-height:240px;min-width:0}
+#visualizer-canvas{display:block;width:100%;height:auto;max-width:100%;max-height:62dvh;object-fit:contain;border-radius:12px;background:#000}
+@media(min-width:960px){#visualizer-canvas{max-height:66dvh}}
+
+/* ---------- Player ---------- */
+.player-top{display:flex;gap:12px;align-items:center}
+#btn-play{width:52px;height:52px;border-radius:50%;background:var(--accent);color:#fff;border:0;display:grid;place-items:center;cursor:pointer;flex:none;box-shadow:0 6px 18px rgba(234,88,12,.35)}
+#btn-play:hover{background:var(--accent-strong)}
+.play-icon{display:grid;place-items:center}
+.track-meta{flex:1;min-width:0}
+.track-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:2px}
+#track-name{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#time-display{font-size:12px;color:var(--muted);flex:none}
+input[type="range"]{accent-color:var(--accent);width:100%;min-height:44px;cursor:pointer;background:transparent;margin:0}
+.cut-panel{margin-top:14px;background:var(--surface-2);border:1px solid var(--border);border-radius:16px;padding:12px;min-width:0}
+.cut-head{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+.cut-title{font-size:12px;font-weight:800;color:var(--accent-strong);display:flex;gap:6px;align-items:center}
+.cut-head-main{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.cut-active-label{font-size:11px;font-weight:800;padding:5px 10px;border-radius:999px;background:var(--accent-soft);border:1px solid var(--accent);color:var(--accent-strong);white-space:nowrap}
+.cut-toggle{margin-left:auto;background:var(--surface)}
+.cut-toggle svg{transition:transform .2s}
+.cut-toggle[aria-expanded="true"] svg{transform:rotate(180deg)}
+#cut-panel-body .segmented{margin-top:12px}
+.segmented{display:flex;flex-wrap:wrap;gap:6px}
+.cut-preset-btn{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:12px;font-weight:700;cursor:pointer}
+.cut-preset-btn:hover{border-color:var(--accent)}
+.cut-preset-btn.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-strong)}
+.badges{display:flex;flex-wrap:wrap;gap:6px}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:7px 10px;border-radius:999px;border:1px solid}
+.badge-fade{color:#15803d;background:rgba(22,163,74,.12);border-color:rgba(22,163,74,.35)}
+.badge-outro{color:#a21caf;background:rgba(217,70,239,.12);border-color:rgba(217,70,239,.35)}
+html.dark .badge-fade{color:#4ade80}
+html.dark .badge-outro{color:#f0abfc}
+.cut-range{margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+@media(min-width:560px){.cut-range{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.cut-range .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.cut-range label{font-size:12px;color:var(--muted);width:64px;flex:none}
+.cut-range input[type="number"]{width:112px;flex:none}
+#cut-end-label{font-size:11px;color:var(--muted)}
+.player-actions{margin-top:14px;padding-top:14px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cut-info{margin-left:auto;font-size:11px;color:var(--muted);display:flex;gap:6px;align-items:center;min-width:0}
+@media(max-width:559px){.cut-info{margin-left:0;width:100%}}
+
+/* ---------- Controls generik ---------- */
+.btn{appearance:none;border:1px solid var(--border);background:var(--surface-2);color:var(--text);min-height:48px;padding:0 16px;border-radius:12px;font-size:14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;text-decoration:none}
+.btn:hover{border-color:var(--accent)}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 6px 18px rgba(234,88,12,.3)}
+.btn-primary:hover{background:var(--accent-strong);border-color:var(--accent-strong)}
+.btn-danger{background:#dc2626;border-color:#dc2626;color:#fff}
+.btn-danger:hover{background:#b91c1c;border-color:#b91c1c}
+.btn-sm{min-height:44px;padding:0 12px;font-size:12px;border-radius:10px}
+.btn .ic{color:var(--accent-strong)}
+.btn-primary .ic{color:#fff}
+.control{width:100%;min-width:0;min-height:48px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:16px;padding:0 12px}
+.control:focus{border-color:var(--accent)}
+.control:disabled{opacity:.55}
+textarea.control{padding:12px;min-height:104px;resize:vertical;line-height:1.5}
+input[type="color"].control{padding:4px;height:48px;cursor:pointer}
+@media(min-width:720px){.control{font-size:14px}}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field>label,.field-label{font-size:12px;font-weight:600;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.range-head{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;font-weight:600;color:var(--muted)}
+.range-val{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--text);font-weight:700}
+.hint{font-size:11px;line-height:1.55;color:var(--muted)}
+.link{font-size:11px;font-weight:700;color:var(--accent-strong);text-decoration:none}
+.link:hover{text-decoration:underline}
+.dropzone{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:22px 16px;border:2px dashed var(--border);border-radius:16px;text-align:center;cursor:pointer;background:var(--surface-2);min-height:100px;color:var(--muted)}
+.dropzone:hover,.dropzone:focus-within{border-color:var(--accent)}
+.dropzone .dz-title{font-size:12px;font-weight:700;color:var(--text)}
+.api-row{display:flex;gap:8px;align-items:stretch}
+.api-row .control{flex:1}
+.api-row .btn{flex:none}
+
+/* ---------- Panel tab ---------- */
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);overflow:hidden;min-width:0;display:flex;flex-direction:column;scroll-margin-top:84px}
+.tabs{display:flex;gap:6px;padding:10px 12px;border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab-btn{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--border);background:var(--surface-2);color:var(--muted);font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;flex:1 0 auto;white-space:nowrap}
+.tab-btn:hover{color:var(--text);border-color:var(--accent)}
+.tab-btn.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-strong)}
+@media(min-width:960px){
+  .tab-btn{flex:1 1 0;min-width:0;padding:0 8px}
+  .tab-btn span{display:none}
+}
+@media(max-width:719px){.panel{scroll-margin-top:172px}}
+.tab-scroll{padding:16px}
+@media(min-width:960px){.tab-scroll{flex:1;min-height:0;overflow-y:auto}}
+.tab-content{display:flex;flex-direction:column;gap:12px;min-width:0}
+.section-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.section-title{font-size:13px;font-weight:800}
+.head-actions{display:flex;gap:6px;flex-wrap:wrap}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--border);background:var(--surface-2);color:var(--muted);font-weight:700;font-size:12px;cursor:pointer}
+.pill:hover{border-color:var(--accent);color:var(--text)}
+.pill.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.subcard{background:var(--surface-2);border:1px solid var(--border);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.meta-row{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted)}
+@media(max-width:719px){
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:45;background:var(--header-bg);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:0;border-top:1px solid var(--border);border-radius:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));overflow-x:auto}
+  .tab-btn{flex:1 0 0;min-width:0;min-height:60px;flex-direction:column;gap:3px;border:0;background:transparent;border-radius:12px;padding:4px 2px;font-size:10px}
+  .tab-btn:hover{border-color:transparent}
+  .tab-btn.active{background:var(--accent-soft)}
+  .shell{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+}
+
+/* ---------- SFX ---------- */
+.sfx-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.col-span-2{grid-column:span 2}
+.sfx-btn{text-align:left;background:var(--surface-2);border:1px solid var(--border);border-radius:16px;padding:14px;cursor:pointer;color:var(--text);min-height:100px;display:flex;flex-direction:column;gap:2px;font-family:inherit}
+.sfx-btn:hover{border-color:var(--accent)}
+.sfx-btn.is-on{border-color:var(--accent);background:var(--accent-soft)}
+.sfx-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;color:var(--accent-strong)}
+.c-sky{color:#0284c7}.c-teal{color:#0d9488}.c-blue{color:#2563eb}.c-amber{color:#d97706}.c-indigo{color:#4f46e5}
+html.dark .c-sky{color:#38bdf8}html.dark .c-teal{color:#2dd4bf}html.dark .c-blue{color:#60a5fa}html.dark .c-amber{color:#fbbf24}html.dark .c-indigo{color:#a5b4fc}
+.sfx-name{font-size:13px;font-weight:800}
+.sfx-desc{font-size:11px;color:var(--muted)}
+.sfx-badge{font-size:10px;font-weight:800;padding:3px 7px;border-radius:6px;background:var(--surface);color:var(--muted);border:1px solid var(--border)}
+.sfx-badge.is-on{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* ---------- Footer ---------- */
+.app-footer{text-align:center;padding:6px 4px 10px}
+.credit{font-size:12px;font-weight:700;color:var(--muted)}
+.marquee-container{overflow:hidden;white-space:nowrap;width:100%;margin-top:4px}
+.marquee-text{display:inline-block;padding-left:100%;font-size:11px;color:var(--muted);animation:marquee-scroll 22s linear infinite}
+.marquee-text:hover{animation-play-state:paused}
+@keyframes marquee-scroll{0%{transform:translateX(0)}100%{transform:translateX(-100%)}}
+
+/* ---------- Modal (bottom sheet di mobile) ---------- */
+.modal{position:fixed;inset:0;z-index:60;background:rgba(15,12,10,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:flex-end;justify-content:center}
+.modal-box{background:var(--surface);border:1px solid var(--border);border-bottom:0;width:100%;max-height:92dvh;border-radius:24px 24px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -12px 40px rgba(0,0,0,.3)}
+.sheet-handle{width:44px;height:5px;border-radius:999px;background:var(--border);margin:10px auto 0;flex:none}
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;border-bottom:1px solid var(--border)}
+.modal-title{margin:0;font-size:15px;font-weight:800}
+.close-btn{width:44px;height:44px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font-size:20px;line-height:1;cursor:pointer;display:grid;place-items:center;flex:none}
+.close-btn:hover{border-color:var(--accent);color:var(--accent-strong)}
+.modal-body{overflow-y:auto;padding:16px 18px;display:flex;flex-direction:column;gap:10px;min-height:0}
+.modal-foot{padding:14px 18px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
+.modal-box-sm{padding:24px 20px calc(20px + env(safe-area-inset-bottom));overflow-y:auto;text-align:center}
+@media(min-width:720px){
+  .modal{align-items:center;padding:20px}
+  .modal-box{border-radius:24px;border-bottom:1px solid var(--border);max-width:560px;max-height:88dvh}
+  .modal-box-sm{max-width:440px}
+  .sheet-handle{display:none}
+}
+@media(max-width:719px){
+  .modal-foot .btn{flex:1}
+  .modal-actions{flex-direction:column}
+  .modal-actions .btn{width:100%}
+  #btn-stop-render{width:100%}
+}
+.empty-state{text-align:center;color:var(--muted);font-size:12px;padding:26px 0}
+.lyrics-row{display:flex;align-items:center;gap:8px;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:8px;min-width:0}
+.time-chip{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;font-weight:700;color:var(--accent-strong);width:52px;text-align:center;flex:none}
+.lyrics-text{flex:1;min-width:0;min-height:44px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);padding:0 10px;font-size:16px}
+@media(min-width:720px){.lyrics-text{font-size:14px}}
+.spinner{width:52px;height:52px;border-radius:50%;border:4px solid var(--accent-soft);border-top-color:var(--accent);margin:0 auto 14px;animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.done-icon{width:52px;height:52px;border-radius:50%;background:rgba(22,163,74,.15);color:#16a34d;display:grid;place-items:center;margin:0 auto 12px}
+html.dark .done-icon{color:#4ade80}
+.render-title{margin:0 0 6px;font-size:16px;font-weight:800}
+.render-sub{margin:0;font-size:12px;line-height:1.55;color:var(--muted)}
+.progress-track{height:14px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border);padding:2px;overflow:hidden;margin-top:16px}
+#render-progress-bar{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent-strong));width:0%;transition:width .15s linear}
+.progress-meta{display:flex;justify-content:space-between;font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--muted);margin-top:8px}
+.render-stack{display:flex;flex-direction:column;gap:14px}
+.modal-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.text-btn{background:none;border:0;color:var(--muted);font-size:12px;font-weight:600;text-decoration:underline;cursor:pointer;min-height:44px;padding:6px 10px}
+.text-btn:hover{color:var(--text)}
+.render-close-row{text-align:center;margin-top:4px}
+
+/* ---------- Toast ---------- */
+#toast-container{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:80;display:flex;flex-direction:column;gap:8px;width:min(92vw,420px);pointer-events:none}
+.toast{pointer-events:none;background:var(--surface);color:var(--text);border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:12px;box-shadow:var(--shadow);padding:12px 16px;font-size:13px;font-weight:600;text-align:center;transition:opacity .3s;overflow-wrap:break-word}
+.toast-success{border-left-color:#16a34d}
+.toast-error{border-left-color:#b91c1c;background:#dc2626;border-color:#dc2626;color:#fff}
+@media(max-width:719px){#toast-container{bottom:calc(88px + env(safe-area-inset-bottom))}}
+
+/* Tombol render: FAB lingkaran melayang di kanan bawah */
+#btn-render{position:fixed;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:55;width:60px;height:60px;min-width:60px;min-height:60px;border-radius:50%;padding:0;box-shadow:0 10px 24px rgba(234,88,12,.45),0 2px 6px rgba(0,0,0,.25)}
+#btn-render svg{width:26px;height:26px}
+#btn-render:active{transform:scale(.94)}
+@media(min-width:720px){#btn-render{right:24px;bottom:24px}}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  .marquee-text{animation:none!important;padding-left:0;white-space:normal}
+}
+</style>
+</head>
+<body>
+<div id="toast-container"></div>
+
+
+<div class="shell">
+<main class="layout">
+  <section class="stage-col" aria-label="Pratinjau dan pemutar">
+    <div class="preview-card">
+      <canvas id="visualizer-canvas" width="1280" height="720"></canvas>
+    </div>
+
+    <div class="card">
+      <div class="player-top">
+        <button type="button" id="btn-play" aria-label="Putar" aria-pressed="false"><span class="play-icon" id="play-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/></svg></span></button>
+        <div class="track-meta">
+          <div class="track-row">
+            <span id="track-name">Demo: Lo-Fi Chiptune</span>
+            <span id="time-display" class="mono">0:00 / 0:00</span>
+          </div>
+          <input type="range" id="seek-bar" min="0" max="100" value="0" step="0.1" aria-label="Posisi pemutaran">
+        </div>
+      </div>
+
+      <div class="cut-panel">
+        <div class="cut-head">
+          <div class="cut-head-main">
+            <span class="cut-title"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8.2 7.8 20 19M8.2 16.2 20 5M20 12H8.4"/></svg> Cut Audio:</span>
+            <span id="cut-active-label" class="cut-active-label">Full</span>
+          </div>
+          <div class="badges">
+            <span class="badge badge-fade"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.2 5.8a9 9 0 0 1 0 12.4"/></svg> Auto Fade In/Out</span>
+            <span class="badge badge-outro" title="Outro logo otomatis muncul 2 detik sebelum berakhir"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 21.5v-17"/><path d="M4.5 4.5h12l-2.3 3.8 2.3 3.7h-12"/></svg> Outro Logo (-2s)</span>
+          </div>
+          <button type="button" id="btn-toggle-cut" class="icon-btn cut-toggle" aria-expanded="true" aria-controls="cut-panel-body" aria-label="Tutup panel Cut Audio" title="Panel Cut Audio"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.5 12 15.5 18 9.5"/></svg></button>
+        </div>
+        <div id="cut-panel-body">
+          <div class="segmented" role="group" aria-label="Preset potongan audio">
+            <button type="button" class="cut-preset-btn active" data-mode="full">Full</button>
+            <button type="button" class="cut-preset-btn" data-mode="10">10s</button>
+            <button type="button" class="cut-preset-btn" data-mode="30">30s</button>
+            <button type="button" class="cut-preset-btn" data-mode="60">60s</button>
+            <button type="button" class="cut-preset-btn" data-mode="custom">Custom</button>
+          </div>
+          <div id="cut-range-container" class="cut-range">
+          <div class="row">
+            <label for="cut-start-input">Mulai (s):</label>
+            <input type="number" id="cut-start-input" class="control" min="0" step="0.5" value="0">
+            <button type="button" id="btn-set-start-here" class="btn btn-sm">Set Posisi Saat Ini</button>
+          </div>
+          <div class="row">
+            <label for="cut-duration-input">Durasi (s):</label>
+            <input type="number" id="cut-duration-input" class="control" min="3" max="3600" step="1" value="30">
+            <span id="cut-end-label" class="mono">Sampai: 0:30</span>
+          </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="player-actions">
+        <label class="btn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l11-2v11.5"/><circle cx="6.2" cy="18" r="2.8"/><circle cx="17.2" cy="15.5" r="2.8"/></svg><span>Upload Audio</span><input type="file" id="audio-upload" accept="audio/*" class="hidden"></label>
+        <button type="button" id="btn-demo" class="btn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="7.5" width="19" height="10" rx="5"/><path d="M7.5 12h3M9 10.5v3"/><circle cx="15.8" cy="11" r=".6" fill="currentColor"/><circle cx="18" cy="13.2" r=".6" fill="currentColor"/></svg><span>Demo Lo-Fi</span></button>
+        <div class="cut-info"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.8" r=".8" fill="currentColor"/></svg><span id="active-cut-info">Audio Mode: Penuh</span></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="panel" aria-label="Kontrol studio">
+    <div class="tabs" role="tablist" aria-label="Panel kontrol">
+      <button type="button" class="tab-btn active" data-tab="viz" role="tab" aria-label="Viz" title="Viz"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v-7M10 20V7M15 20v-11M20 20V9"/></svg><span>Viz</span></button>
+      <button type="button" class="tab-btn" data-tab="text" role="tab" aria-label="Teks" title="Teks"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6.5V4h14v2.5M12 4v16M9 20h6"/></svg><span>Teks</span></button>
+      <button type="button" class="tab-btn" data-tab="bg" role="tab" aria-label="BG" title="BG"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16.5 16.5 12 8 20.5"/></svg><span>BG</span></button>
+      <button type="button" class="tab-btn" data-tab="overlay" role="tab" aria-label="Overlay" title="Overlay"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 21 8l-9 4.5L3 8z"/><path d="M3.5 12.5 12 16.8l8.5-4.3"/><path d="M3.5 17 12 21.3 20.5 17"/></svg><span>Overlay</span></button>
+      <button type="button" class="tab-btn" data-tab="lyrics" role="tab" aria-label="Lirik" title="Lirik"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18.5V21"/></svg><span>Lirik</span></button>
+      <button type="button" class="tab-btn" data-tab="sfx" role="tab" aria-label="SFX" title="SFX"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.2 5.8a9 9 0 0 1 0 12.4"/></svg><span>SFX</span></button>
+    </div>
+
+    <div class="tab-scroll">
+      <div id="tab-viz" class="tab-content">
+        <div class="section-head">
+          <span class="section-title">Layer Visualizer</span>
+          <div class="head-actions">
+            <button type="button" id="btn-add-viz" class="btn btn-primary btn-sm">+ Viz</button>
+            <button type="button" id="btn-del-viz" class="btn btn-sm">Hapus</button>
+          </div>
+        </div>
+        <div id="viz-pills" class="pills"></div>
+        <div class="subcard">
+          <div class="grid2">
+            <div class="field"><label for="viz-style">Style</label>
+              <select id="viz-style" class="control">
+                <option value="bars">Bars</option><option value="roundbars">Round Bars</option><option value="led">LED Classic</option><option value="mirror">Mirror</option><option value="radial">Radial</option><option value="radialspin">Radial Spin</option><option value="ncspulse">NCS Pulse</option><option value="dna">DNA Helix</option><option value="wave">Wave Graph</option><option value="starburst">Starburst</option><option value="playbar">Play Bar</option>
+              </select></div>
+            <div class="field"><label for="viz-particles">Partikel</label>
+              <select id="viz-particles" class="control">
+                <option value="none">Tanpa Partikel</option><option value="dust">Bintik (Dust)</option><option value="sparkles">Sparkles</option><option value="snow">Salju</option><option value="confetti">Neon Confetti</option>
+              </select></div>
+          </div>
+          <div class="grid2">
+            <div class="field"><label for="viz-color-a">Warna A</label><input type="color" id="viz-color-a" class="control" value="#8b5cf6"></div>
+            <div class="field"><label for="viz-color-b">Warna B</label><input type="color" id="viz-color-b" class="control" value="#ec4899"></div>
+          </div>
+          <div><div class="range-head"><label for="viz-width">Lebar</label><span class="range-val" id="viz-width-val">80%</span></div>
+            <input type="range" id="viz-width" min="20" max="95" value="80"></div>
+          <div><div class="range-head"><label for="viz-scale">Skala / Sensitivitas</label><span class="range-val" id="viz-scale-val">1.0x</span></div>
+            <input type="range" id="viz-scale" min="0.4" max="2.2" step="0.1" value="1.0"></div>
+          <div><div class="range-head"><label for="viz-y">Posisi Y</label><span class="range-val" id="viz-y-val">55%</span></div>
+            <input type="range" id="viz-y" min="10" max="90" value="55"></div>
+          <div><div class="range-head"><label for="viz-particle-speed">Kecepatan Partikel</label><span class="range-val" id="viz-particle-speed-val">1.0x</span></div>
+            <input type="range" id="viz-particle-speed" min="0.2" max="3.0" step="0.1" value="1.0"></div>
+          <div><div class="range-head"><label for="viz-playbar-height">Tinggi Play Bar</label><span class="range-val" id="viz-playbar-height-val">8px</span></div>
+            <input type="range" id="viz-playbar-height" min="4" max="30" step="1" value="8"></div>
+        </div>
+      </div>
+
+      <div id="tab-text" class="tab-content hidden">
+        <div class="section-head">
+          <span class="section-title">Layer Teks (Maks 3)</span>
+          <div class="head-actions">
+            <button type="button" id="btn-add-text" class="btn btn-primary btn-sm">+ Teks</button>
+            <button type="button" id="btn-del-text" class="btn btn-sm">Hapus</button>
+          </div>
+        </div>
+        <div id="text-pills" class="pills"></div>
+        <div class="subcard">
+          <div class="field"><label for="text-content">Isi Teks</label>
+            <input type="text" id="text-content" class="control" value="JoiVis Studio" placeholder="Ketik teks..."></div>
+          <div class="grid2">
+            <div class="field"><label for="text-font">Font</label>
+              <select id="text-font" class="control">
+                <option value="Syne">Syne</option><option value="DM Sans">DM Sans</option><option value="Poppins">Poppins</option><option value="Montserrat">Montserrat</option><option value="Bebas Neue">Bebas Neue</option><option value="Orbitron">Orbitron</option><option value="Playfair Display">Playfair</option><option value="Lobster">Lobster</option><option value="Pacifico">Pacifico</option><option value="Anton">Anton</option>
+              </select></div>
+            <div class="field"><label for="text-color">Warna</label><input type="color" id="text-color" class="control" value="#ffffff"></div>
+          </div>
+          <div class="grid2">
+            <div class="field"><label for="text-effect">Efek</label>
+              <select id="text-effect" class="control">
+                <option value="none">Normal</option><option value="shadow">Bayangan</option><option value="glow">Glow</option><option value="neon">Neon</option><option value="outline">Outline</option>
+              </select></div>
+            <div class="field"><label for="text-anim">Animasi</label>
+              <select id="text-anim" class="control">
+                <option value="none">Tanpa Animasi</option><option value="pulse">Denyut (Beat)</option><option value="float">Float</option><option value="shake">Shake</option><option value="glitch">Glitch</option>
+              </select></div>
+          </div>
+          <div><div class="range-head"><label for="text-size">Ukuran</label><span class="range-val" id="text-size-val">48px</span></div>
+            <input type="range" id="text-size" min="14" max="120" value="48"></div>
+          <div><div class="range-head"><label for="text-y">Posisi Y</label><span class="range-val" id="text-y-val">25%</span></div>
+            <input type="range" id="text-y" min="8" max="92" value="25"></div>
+        </div>
+      </div>
+
+      <div id="tab-bg" class="tab-content hidden">
+        <div class="section-head">
+          <span class="section-title">Background</span>
+          <button type="button" id="btn-del-bg" class="btn btn-sm">Hapus BG</button>
+        </div>
+        <label class="dropzone"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16.5 16.5 12 8 20.5"/></svg><span class="dz-title">Pilih Gambar Background</span>
+          <input type="file" id="bg-upload" accept="image/*" class="hidden"></label>
+        <div class="subcard">
+          <div class="field"><label for="bg-fx">Filter FX</label>
+            <select id="bg-fx" class="control">
+              <option value="normal">Normal</option><option value="vignette">Vignette</option><option value="warm">Warm</option><option value="cool">Cool</option><option value="mono">Monochrome</option><option value="contrast">High Contrast</option>
+            </select></div>
+          <div><div class="range-head"><label for="bg-dim">Gelap (Dim)</label><span class="range-val" id="bg-dim-val">40%</span></div>
+            <input type="range" id="bg-dim" min="0" max="90" value="40"></div>
+          <div><div class="range-head"><label for="bg-blur">Blur</label><span class="range-val" id="bg-blur-val">0px</span></div>
+            <input type="range" id="bg-blur" min="0" max="25" value="0"></div>
+        </div>
+      </div>
+
+      <div id="tab-overlay" class="tab-content hidden">
+        <div class="section-head">
+          <span class="section-title">Overlay Gambar / Logo</span>
+          <button type="button" id="btn-del-overlay" class="btn btn-sm">Hapus</button>
+        </div>
+        <label class="dropzone"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 21 8l-9 4.5L3 8z"/><path d="M3.5 12.5 12 16.8l8.5-4.3"/><path d="M3.5 17 12 21.3 20.5 17"/></svg><span class="dz-title">Upload Overlay (PNG/JPG)</span>
+          <input type="file" id="overlay-upload" accept="image/*" class="hidden"></label>
+        <div class="subcard">
+          <div class="field"><label for="overlay-blend">Blending Mode</label>
+            <select id="overlay-blend" class="control">
+              <option value="source-over">Normal</option><option value="screen">Screen (Hapus Hitam)</option><option value="lighten">Lighten</option><option value="overlay">Overlay</option><option value="multiply">Multiply</option>
+            </select></div>
+          <div><div class="range-head"><label for="overlay-x">Posisi X</label><span class="range-val" id="overlay-x-val">50%</span></div>
+            <input type="range" id="overlay-x" min="5" max="95" value="50"></div>
+          <div><div class="range-head"><label for="overlay-y">Posisi Y</label><span class="range-val" id="overlay-y-val">50%</span></div>
+            <input type="range" id="overlay-y" min="5" max="95" value="50"></div>
+          <div><div class="range-head"><label for="overlay-size">Ukuran</label><span class="range-val" id="overlay-size-val">30%</span></div>
+            <input type="range" id="overlay-size" min="5" max="100" value="30"></div>
+          <div><div class="range-head"><label for="overlay-opacity">Opacity</label><span class="range-val" id="overlay-opacity-val">100%</span></div>
+            <input type="range" id="overlay-opacity" min="0" max="100" value="100"></div>
+        </div>
+      </div>
+
+      <div id="tab-lyrics" class="tab-content hidden">
+        <div class="subcard">
+          <div class="section-head">
+            <span class="section-title">Deteksi Lirik AI (Gemini)</span>
+            <a class="link" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Cek Limit &amp; API Key ↗</a>
+          </div>
+          <div class="api-row">
+            <p class="hint" style="flex:1;margin:0;align-self:center">API key digunakan dari Pengaturan Kreasi Studio di menu utama.</p>
+            <button type="button" id="btn-detect-lyrics" class="btn btn-primary">Deteksi</button>
+          </div>
+          <div class="meta-row"><span>Model: gemini-3.5-flash-lite</span><span id="token-usage">Token sesi: 0</span></div>
+        </div>
+        <div class="subcard">
+          <div class="section-head">
+            <span class="section-title">Editor Lirik (.LRC)</span>
+            <button type="button" id="btn-open-lyrics-modal" class="btn btn-sm">Fix Lirik per Baris</button>
+          </div>
+          <textarea id="lyrics-input" class="control mono" rows="4" placeholder="[00:12.00] Contoh baris lirik..."></textarea>
+          <div class="grid2">
+            <div class="field"><label for="lyrics-mode">Mode Karaoke</label>
+              <select id="lyrics-mode" class="control">
+                <option value="normal">Normal</option><option value="word">Karaoke Per Kata</option><option value="char">Karaoke Per Huruf</option>
+              </select></div>
+            <div class="field"><label for="lyrics-font">Font Lirik</label>
+              <select id="lyrics-font" class="control">
+                <option value="Poppins">Poppins</option><option value="Montserrat">Montserrat</option><option value="Syne">Syne</option><option value="DM Sans">DM Sans</option><option value="Playfair Display">Playfair</option><option value="Oswald">Oswald</option>
+              </select></div>
+          </div>
+          <div><div class="range-head"><label for="lyrics-size">Ukuran Lirik</label><span class="range-val" id="lyrics-size-val">32px</span></div>
+            <input type="range" id="lyrics-size" min="16" max="72" value="32"></div>
+          <div><div class="range-head"><label for="lyrics-y">Posisi Y</label><span class="range-val" id="lyrics-y-val">78%</span></div>
+            <input type="range" id="lyrics-y" min="15" max="92" value="78"></div>
+        </div>
+      </div>
+
+      <div id="tab-sfx" class="tab-content hidden">
+        <div class="section-head">
+          <span class="section-title">Sound Effect Ambient</span>
+          <button type="button" id="btn-stop-all-sfx" class="btn btn-sm">Matikan Semua</button>
+        </div>
+        <p class="hint" style="margin:0">Aktifkan suara latar untuk nuansa lo-fi/ambient. Otomatis ikut terekam saat render.</p>
+        <div class="subcard">
+          <div><div class="range-head"><label for="sfx-volume">Volume Master SFX</label><span class="range-val" id="sfx-vol-val">50%</span></div>
+            <input type="range" id="sfx-volume" min="0" max="100" value="50"></div>
+        </div>
+        <div class="sfx-grid">
+          <button type="button" class="sfx-btn" data-sfx="rain">
+            <span class="sfx-top"><span class="c-sky"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 15.5a4.5 4.5 0 0 1 .4-8.97A5.5 5.5 0 0 1 18 8.6a3.9 3.9 0 0 1-.6 7.7"/><path d="M8 18.5l-1 2.5M13 18.5l-1 2.5M18 18.5l-1 2.5"/></svg></span><span class="sfx-badge">OFF</span></span>
+            <span class="sfx-name">Hujan</span><span class="sfx-desc">Rintik hujan</span></button>
+          <button type="button" class="sfx-btn" data-sfx="wind">
+            <span class="sfx-top"><span class="c-teal"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h9.5a2.8 2.8 0 1 0-2.8-2.8"/><path d="M3 12.5h14.5a2.8 2.8 0 1 1-2.8 2.8"/><path d="M3 17h6"/></svg></span><span class="sfx-badge">OFF</span></span>
+            <span class="sfx-name">Angin</span><span class="sfx-desc">Hembusan angin</span></button>
+          <button type="button" class="sfx-btn" data-sfx="waves">
+            <span class="sfx-top"><span class="c-blue"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 9c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/><path d="M2.5 14.5c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/></svg></span><span class="sfx-badge">OFF</span></span>
+            <span class="sfx-name">Ombak Laut</span><span class="sfx-desc">Deburan ombak</span></button>
+          <button type="button" class="sfx-btn" data-sfx="fire">
+            <span class="sfx-top"><span class="c-amber"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 3.2 5.5 5.4 5.5 10a5.5 5.5 0 0 1-11 0c0-2 1-3.6 2.3-5 .3 1.2 1 2.1 2 2.6C10.5 8 10.8 5.2 12 3z"/></svg></span><span class="sfx-badge">OFF</span></span>
+            <span class="sfx-name">Api Unggun</span><span class="sfx-desc">Gemericik kayu</span></button>
+          <button type="button" class="sfx-btn col-span-2" data-sfx="night">
+            <span class="sfx-top"><span class="c-indigo"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.2A8.6 8.6 0 1 1 10.8 3.2a7 7 0 0 0 10 10z"/></svg></span><span class="sfx-badge">OFF</span></span>
+            <span class="sfx-name">Suasana Malam</span><span class="sfx-desc">Jangkrik &amp; angin malam</span></button>
+        </div>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<footer class="app-footer">
+  <div class="credit">Created by Budijoi © 2026</div>
+  <div class="marquee-container"><div class="marquee-text">Gratis digunakan. Dukungan untuk pengembangan Kreasi Studio tersedia di menu utama Kreasi Studio. Semoga bermanfaat dan Terimakasih</div></div>
+</footer>
+</div>
+
+      <button type="button" id="btn-render" class="icon-btn btn-render-icon" aria-label="Render Video" title="Render Video"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="12" height="12" rx="2.5"/><path d="M14.5 10.2 21.5 6.8v10.4l-7-3.4"/></svg></button>
+    <div id="settings-popover" class="hidden" hidden aria-hidden="true">
+      <div class="field"><label for="aspect-ratio">Rasio</label>
+        <select id="aspect-ratio" class="control">
+          <option value="16:9">16:9 (Landscape)</option>
+          <option value="9:16">9:16 (TikTok/Reels)</option>
+          <option value="1:1">1:1 (Square)</option>
+        </select>
+      </div>
+      <div class="field"><label for="render-res">Resolusi</label>
+        <select id="render-res" class="control">
+          <option value="720">720p (Cepat)</option>
+          <option value="1080">1080p (HD)</option>
+        </select>
+      </div>
+    </div>
+
+<div id="lyrics-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="lyrics-modal-title">
+  <div class="modal-box">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="modal-head">
+      <h3 class="modal-title" id="lyrics-modal-title">Fix Lirik per Baris</h3>
+      <button type="button" id="btn-close-lyrics-modal" class="close-btn" aria-label="Tutup">&times;</button>
+    </div>
+    <div id="lyrics-modal-list" class="modal-body"></div>
+    <div class="modal-foot">
+      <button type="button" id="btn-save-lyrics-modal" class="btn btn-primary">Tutup &amp; Terapkan</button>
+    </div>
+  </div>
+</div>
+
+<div id="render-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="render-modal-title">
+  <div class="modal-box modal-box-sm">
+    <div id="render-progress-section" class="render-stack">
+      <div><div class="spinner" aria-hidden="true"></div>
+      <h3 class="render-title" id="render-modal-title">Sedang Merender Video...</h3>
+      <p id="render-subtext" class="render-sub">Memproses visualizer &amp; audio. Mohon tunggu hingga durasi selesai.</p></div>
+      <div>
+        <div class="progress-track"><div id="render-progress-bar"></div></div>
+        <div class="progress-meta"><span id="render-status-pct">0%</span><span id="render-status-time">0:00 / 0:00</span></div>
+      </div>
+      <button type="button" id="btn-stop-render" class="btn btn-danger">Stop &amp; Selesai Sekarang</button>
+    </div>
+    <div id="render-done-section" class="hidden render-stack">
+      <div><div class="done-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6.5 9.5 17 4 11.5"/></svg></div>
+      <h3 class="render-title">Render Selesai!</h3>
+      <p id="render-file-info" class="render-sub">Video berhasil diproses dan siap disimpan.</p></div>
+      <div class="modal-actions">
+        <button type="button" id="btn-download-mp4" class="btn btn-primary"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5"/><path d="M4 20h16"/></svg><span>Unduh MP4</span></button>
+        <button type="button" id="btn-download-webm" class="btn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5"/><path d="M4 20h16"/></svg><span>Unduh WebM</span></button>
+      </div>
+      <div class="render-close-row"><button type="button" id="btn-close-render-modal" class="text-btn">Tutup Jendela</button></div>
+    </div>
+  </div>
+</div>
+
+<audio id="audio-element" crossorigin="anonymous" class="hidden"></audio>
+
+<script>
+// --- Utilities ---
+        function safeGet(key, fallback = '') {
+            try { return localStorage.getItem(key) || fallback; } catch (e) { return fallback; }
+        }
+        function safeSet(key, val) {
+            try { localStorage.setItem(key, val); } catch (e) {}
+        }
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            el.className = 'toast toast-' + type;
+            el.textContent = msg;
+            container.appendChild(el);
+            setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3000);
+        }
+        function formatTime(sec) {
+            if (!isFinite(sec) || sec < 0) return '0:00';
+            const m = Math.floor(sec / 60);
+            const s = Math.floor(sec % 60);
+            return `${m}:${s < 10 ? '0' : ''}${s}`;
+        }
+        const PLAY_SVG = '<svg class="ic" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>';
+        const PAUSE_SVG = '<svg class="ic" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg>';
+        function setPlayIcon(playing) {
+            const icon = document.getElementById('play-icon');
+            if (icon) icon.innerHTML = playing ? PAUSE_SVG : PLAY_SVG;
+            const btn = document.getElementById('btn-play');
+            if (btn) { btn.setAttribute('aria-label', playing ? 'Jeda' : 'Putar'); btn.setAttribute('aria-pressed', playing ? 'true' : 'false'); }
+        }
+
+        // --- Application State ---
+        const canvas = document.getElementById('visualizer-canvas');
+        const ctx = canvas.getContext('2d');
+        const audioEl = document.getElementById('audio-element');
+
+        let audioCtx = null, analyser = null, sourceNode = null, destNode = null, gainNode = null, fadeGainNode = null, speakerGainNode = null, sfxMasterGain = null;
+        let dataArray = null, bufferLength = 0;
+        let isPlaying = false, isDemoMode = true, demoInterval = null, demoStep = 0, demoTime = 0;
+        let bgImage = null, overlayImage = null;
+        let particles = [], parsedLyrics = [], sessionTokens = 0;
+        let mediaRecorder = null, recordedChunks = [], isRecording = false, recordSeconds = 0, recordTimer = null, lastRenderedBlob = null;
+        const activeSfx = {};
+
+        // --- Cut / Trim Audio Feature State ---
+        let cutMode = 'full'; // 'full', '10', '30', '60', 'custom'
+        let cutStartTime = 0;
+        let cutDuration = 0; // if 0 and full: entire track
+        const FADE_DURATION = 1.8; // 1.8 detik fade in & fade out
+
+        // Outro logo memakai fallback prosedural agar tidak ada request gambar
+        // yang hilang (404) saat berkas dibuka tanpa file 16:9.jpeg / 9:16.jpeg / 1:1.jpeg.
+        const outroImages = {
+            '16:9': new Image(),
+            '9:16': new Image(),
+            '1:1': new Image()
+        };
+
+        const vizLayers = [
+            { id: 1, style: 'bars', particles: 'dust', particleSpeed: 1.0, playbarHeight: 8, colorA: '#8b5cf6', colorB: '#ec4899', width: 80, scale: 1.0, y: 55 }
+        ];
+        let activeVizIdx = 0;
+
+        const textLayers = [
+            { id: 1, content: 'JoiVis Studio', font: 'Syne', color: '#ffffff', effect: 'glow', anim: 'pulse', size: 48, y: 25 }
+        ];
+        let activeTextIdx = 0;
+
+        // --- Init Audio Context & Nodes ---
+        function initAudioContext() {
+            if (audioCtx) {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                return;
+            }
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            audioCtx = new AudioContext();
+            analyser = audioCtx.createAnalyser();
+            analyser.fftSize = 256;
+            bufferLength = analyser.frequencyBinCount;
+            dataArray = new Uint8Array(bufferLength);
+
+            gainNode = audioCtx.createGain();
+            fadeGainNode = audioCtx.createGain(); // For automated cut fade-in & fade-out
+            fadeGainNode.gain.value = 1.0;
+
+            speakerGainNode = audioCtx.createGain();
+            sfxMasterGain = audioCtx.createGain();
+            sfxMasterGain.gain.value = (parseInt(document.getElementById('sfx-volume').value, 10) || 50) / 100;
+            destNode = audioCtx.createMediaStreamDestination();
+
+            sourceNode = audioCtx.createMediaElementSource(audioEl);
+            sourceNode.connect(gainNode);
+            sfxMasterGain.connect(gainNode);
+
+            // Connect gainNode -> fadeGainNode -> analyser -> speaker & recorder
+            gainNode.connect(fadeGainNode);
+            fadeGainNode.connect(analyser);
+
+            analyser.connect(speakerGainNode);
+            speakerGainNode.connect(audioCtx.destination);
+            analyser.connect(destNode);
+        }
+
+        // --- Active Audio Cut Utilities ---
+        function getEffectiveDuration() {
+            if (isDemoMode) {
+                if (cutMode === '10') return 10;
+                if (cutMode === '30') return 30;
+                if (cutMode === '60') return 60;
+                if (cutMode === 'custom') return Math.max(3, parseFloat(document.getElementById('cut-duration-input').value) || 30);
+                return 60; // default loop duration for demo
+            }
+            const fullDur = audioEl.duration || 0;
+            if (cutMode === 'full') return fullDur;
+            const targetDur = (cutMode === '10' ? 10 : cutMode === '30' ? 30 : cutMode === '60' ? 60 : parseFloat(document.getElementById('cut-duration-input').value) || 30);
+            return Math.min(targetDur, Math.max(0, fullDur - cutStartTime));
+        }
+
+        function getCurrentAudioPosition() {
+            if (isDemoMode) return demoTime;
+            return audioEl.currentTime;
+        }
+
+        function getCutRelativeElapsed() {
+            const cur = getCurrentAudioPosition();
+            return Math.max(0, cur - cutStartTime);
+        }
+
+        // --- Demo Lo-Fi Chiptune ---
+        const lofiNotes = [261.63, 329.63, 392.00, 493.88, 392.00, 329.63, 293.66, 349.23, 440.00, 523.25, 440.00, 349.23];
+        function startDemo() {
+            initAudioContext();
+            isDemoMode = true;
+            isPlaying = true;
+            setPlayIcon(true);
+            if (demoInterval) clearInterval(demoInterval);
+            demoTime = cutStartTime;
+
+            demoInterval = setInterval(() => {
+                if (!isPlaying || !isDemoMode) return;
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const g = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(lofiNotes[demoStep % lofiNotes.length], now);
+                g.gain.setValueAtTime(0.12, now);
+                g.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                osc.connect(g);
+                g.connect(gainNode);
+                osc.start(now);
+                osc.stop(now + 0.36);
+
+                if (demoStep % 2 === 0) {
+                    const kick = audioCtx.createOscillator();
+                    const kg = audioCtx.createGain();
+                    kick.type = 'sine';
+                    kick.frequency.setValueAtTime(110, now);
+                    kick.frequency.exponentialRampToValueAtTime(35, now + 0.15);
+                    kg.gain.setValueAtTime(0.25, now);
+                    kg.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+                    kick.connect(kg);
+                    kg.connect(gainNode);
+                    kick.start(now);
+                    kick.stop(now + 0.17);
+                }
+                demoStep++;
+                demoTime += 0.4;
+
+                const effectiveDur = getEffectiveDuration();
+                const elapsed = demoTime - cutStartTime;
+
+                if (cutMode !== 'full' && elapsed >= effectiveDur) {
+                    demoTime = cutStartTime; // loop
+                    if (isRecording) stopRender();
+                }
+
+                document.getElementById('time-display').textContent = `${formatTime(demoTime)} / ${formatTime(cutStartTime + effectiveDur)}`;
+                document.getElementById('seek-bar').value = (Math.min(elapsed, effectiveDur) / effectiveDur) * 100;
+            }, 400);
+        }
+
+        function stopDemo() {
+            if (demoInterval) { clearInterval(demoInterval); demoInterval = null; }
+        }
+
+        // --- Cut Audio Preset Management ---
+        function updateCutUI() {
+            document.querySelectorAll('.cut-preset-btn').forEach(b => {
+                if (b.dataset.mode === cutMode) {
+                    b.classList.add('active');
+                } else {
+                    b.classList.remove('active');
+                }
+            });
+
+            const durInput = document.getElementById('cut-duration-input');
+            const startInput = document.getElementById('cut-start-input');
+            const endLabel = document.getElementById('cut-end-label');
+            const infoLabel = document.getElementById('active-cut-info');
+
+            if (cutMode === 'full') {
+                durInput.disabled = true;
+                infoLabel.textContent = 'Audio Mode: Penuh (Full Track)';
+            } else {
+                durInput.disabled = (cutMode !== 'custom');
+                if (cutMode === '10') durInput.value = 10;
+                else if (cutMode === '30') durInput.value = 30;
+                else if (cutMode === '60') durInput.value = 60;
+                infoLabel.textContent = `Audio Cut: ${durInput.value}s (Fade in/out & Outro)`;
+            }
+
+            const st = parseFloat(startInput.value) || 0;
+            const dur = parseFloat(durInput.value) || 0;
+            endLabel.textContent = `Sampai: ${formatTime(st + dur)}`;
+            const sumLabel = document.getElementById('cut-active-label');
+            if (sumLabel) sumLabel.textContent = cutMode === 'full' ? 'Full' : cutMode === 'custom' ? ('Custom • ' + dur + 's') : (cutMode + 's');
+        }
+
+        document.querySelectorAll('.cut-preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                cutMode = btn.dataset.mode;
+                updateCutUI();
+                applyCutPosition();
+                showToast(`Mode cut diubah ke: ${cutMode.toUpperCase()}`, 'info');
+            });
+        });
+
+        document.getElementById('cut-start-input').addEventListener('input', (e) => {
+            cutStartTime = Math.max(0, parseFloat(e.target.value) || 0);
+            updateCutUI();
+            applyCutPosition();
+        });
+
+        document.getElementById('cut-duration-input').addEventListener('input', () => {
+            updateCutUI();
+        });
+
+        document.getElementById('btn-set-start-here').addEventListener('click', () => {
+            const cur = (!isDemoMode && audioEl.duration) ? audioEl.currentTime : demoTime;
+            cutStartTime = Math.round(cur * 10) / 10;
+            document.getElementById('cut-start-input').value = cutStartTime;
+            updateCutUI();
+            showToast(`Waktu mulai di-set pada: ${formatTime(cutStartTime)}`, 'success');
+        });
+
+        function applyCutPosition() {
+            if (!isDemoMode && audioEl.duration) {
+                if (cutStartTime > audioEl.duration) cutStartTime = 0;
+                audioEl.currentTime = cutStartTime;
+            } else if (isDemoMode) {
+                demoTime = cutStartTime;
+            }
+        }
+
+        // --- Audio Fade-In and Fade-Out Logic ---
+        function updateAudioFades() {
+            if (!fadeGainNode) return;
+            const effectiveDur = getEffectiveDuration();
+            const elapsed = getCutRelativeElapsed();
+
+            if (cutMode === 'full') {
+                // Untuk full track, fade out 2 detik sebelum lagu habis jika diketahui durasinya
+                if (!isDemoMode && audioEl.duration) {
+                    const remaining = audioEl.duration - audioEl.currentTime;
+                    if (remaining < FADE_DURATION) {
+                        fadeGainNode.gain.value = Math.max(0, remaining / FADE_DURATION);
+                        return;
+                    }
+                }
+                fadeGainNode.gain.value = 1.0;
+                return;
+            }
+
+            // Pada cut audio: Auto Fade In dan Auto Fade Out
+            let targetGain = 1.0;
+            if (elapsed < FADE_DURATION) {
+                // Fade in
+                targetGain = Math.max(0.01, elapsed / FADE_DURATION);
+            } else if (elapsed > (effectiveDur - FADE_DURATION)) {
+                // Fade out
+                const remaining = Math.max(0, effectiveDur - elapsed);
+                targetGain = Math.max(0, remaining / FADE_DURATION);
+            } else {
+                targetGain = 1.0;
+            }
+            fadeGainNode.gain.value = targetGain;
+        }
+
+        // --- Player Controls ---
+        document.getElementById('btn-play').addEventListener('click', () => {
+            initAudioContext();
+            if (isDemoMode) {
+                if (isPlaying) {
+                    isPlaying = false;
+                    stopDemo();
+                    setPlayIcon(false);
+                } else {
+                    startDemo();
+                }
+            } else {
+                if (audioEl.paused) {
+                    if (cutMode !== 'full' && (audioEl.currentTime < cutStartTime || audioEl.currentTime >= cutStartTime + getEffectiveDuration())) {
+                        audioEl.currentTime = cutStartTime;
+                    }
+                    audioEl.play();
+                    isPlaying = true;
+                    setPlayIcon(true);
+                } else {
+                    audioEl.pause();
+                    isPlaying = false;
+                    setPlayIcon(false);
+                }
+            }
+        });
+
+        document.getElementById('btn-demo').addEventListener('click', () => {
+            audioEl.pause();
+            demoTime = cutStartTime;
+            document.getElementById('track-name').textContent = 'Demo: Lo-Fi Chiptune';
+            startDemo();
+        });
+
+        document.getElementById('audio-upload').addEventListener('change', e => {
+            const file = e.target.files[0];
+            if (!file) return;
+            stopDemo();
+            isDemoMode = false;
+            audioEl.src = URL.createObjectURL(file);
+            document.getElementById('track-name').textContent = file.name;
+            initAudioContext();
+            audioEl.onloadedmetadata = () => {
+                document.getElementById('cut-start-input').max = Math.floor(audioEl.duration);
+                document.getElementById('time-display').textContent = `0:00 / ${formatTime(audioEl.duration)}`;
+                updateCutUI();
+            };
+            audioEl.play();
+            isPlaying = true;
+            setPlayIcon(true);
+            showToast('Audio berhasil dimuat', 'success');
+        });
+
+        audioEl.addEventListener('timeupdate', () => {
+            if (isDemoMode || !audioEl.duration) return;
+            const effectiveDur = getEffectiveDuration();
+            const elapsed = audioEl.currentTime - cutStartTime;
+
+            // Handle Cut End saat preview biasa
+            if (cutMode !== 'full' && elapsed >= effectiveDur) {
+                if (isRecording) {
+                    stopRender();
+                } else {
+                    audioEl.currentTime = cutStartTime; // Loop preview
+                }
+            }
+
+            const pct = cutMode === 'full' 
+                ? (audioEl.currentTime / audioEl.duration) * 100 
+                : (Math.max(0, elapsed) / effectiveDur) * 100;
+
+            document.getElementById('seek-bar').value = Math.min(100, Math.max(0, pct));
+            document.getElementById('time-display').textContent = `${formatTime(audioEl.currentTime)} / ${formatTime(cutMode === 'full' ? audioEl.duration : cutStartTime + effectiveDur)}`;
+        });
+
+        audioEl.addEventListener('ended', () => {
+            isPlaying = false;
+            setPlayIcon(false);
+            if (isRecording) {
+                stopRender();
+            }
+        });
+
+        document.getElementById('seek-bar').addEventListener('input', e => {
+            if (isDemoMode) {
+                const effectiveDur = getEffectiveDuration();
+                demoTime = cutStartTime + (e.target.value / 100) * effectiveDur;
+                return;
+            }
+            if (!audioEl.duration) return;
+            if (cutMode === 'full') {
+                audioEl.currentTime = (e.target.value / 100) * audioEl.duration;
+            } else {
+                const effectiveDur = getEffectiveDuration();
+                audioEl.currentTime = cutStartTime + (e.target.value / 100) * effectiveDur;
+            }
+        });
+
+        // --- Tabs ---
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+                document.getElementById(`tab-${btn.dataset.tab}`).classList.remove('hidden');
+                if (window.innerWidth < 720) {
+                    const panel = document.querySelector('.panel');
+                    if (panel) panel.scrollIntoView({ block: 'start' });
+                }
+            });
+        });
+
+        // --- Resolution & Aspect Ratio ---
+        function updateCanvasResolution() {
+            const ratio = document.getElementById('aspect-ratio').value;
+            const res = parseInt(document.getElementById('render-res').value, 10);
+            if (ratio === '16:9') {
+                canvas.width = res === 1080 ? 1920 : 1280;
+                canvas.height = res === 1080 ? 1080 : 720;
+            } else if (ratio === '9:16') {
+                canvas.width = res === 1080 ? 1080 : 720;
+                canvas.height = res === 1080 ? 1920 : 1280;
+            } else {
+                canvas.width = res === 1080 ? 1080 : 720;
+                canvas.height = res === 1080 ? 1080 : 720;
+            }
+        }
+        document.getElementById('aspect-ratio').addEventListener('change', updateCanvasResolution);
+        document.getElementById('render-res').addEventListener('change', updateCanvasResolution);
+
+        // --- Viz Layer Controls ---
+        function renderVizPills() {
+            const container = document.getElementById('viz-pills');
+            container.innerHTML = '';
+            vizLayers.forEach((v, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'pill' + (idx === activeVizIdx ? ' active' : '');
+                btn.textContent = `Viz ${idx + 1}`;
+                btn.onclick = () => { activeVizIdx = idx; syncVizUI(); renderVizPills(); };
+                container.appendChild(btn);
+            });
+        }
+        function syncVizUI() {
+            const v = vizLayers[activeVizIdx];
+            if (!v) return;
+            document.getElementById('viz-style').value = v.style;
+            document.getElementById('viz-particles').value = v.particles;
+            document.getElementById('viz-color-a').value = v.colorA;
+            document.getElementById('viz-color-b').value = v.colorB;
+            document.getElementById('viz-width').value = v.width;
+            document.getElementById('viz-width-val').textContent = v.width + '%';
+            document.getElementById('viz-scale').value = v.scale;
+            document.getElementById('viz-scale-val').textContent = v.scale + 'x';
+            document.getElementById('viz-y').value = v.y;
+            document.getElementById('viz-y-val').textContent = v.y + '%';
+            const pSpeed = v.particleSpeed ?? 1.0;
+            document.getElementById('viz-particle-speed').value = pSpeed;
+            document.getElementById('viz-particle-speed-val').textContent = pSpeed + 'x';
+            const pbHeight = v.playbarHeight ?? 8;
+            document.getElementById('viz-playbar-height').value = pbHeight;
+            document.getElementById('viz-playbar-height-val').textContent = pbHeight + 'px';
+        }
+        document.getElementById('btn-add-viz').addEventListener('click', () => {
+            vizLayers.push({ id: Date.now(), style: 'radial', particles: 'none', particleSpeed: 1.0, playbarHeight: 8, colorA: '#38bdf8', colorB: '#8b5cf6', width: 70, scale: 1.0, y: 50 });
+            activeVizIdx = vizLayers.length - 1;
+            renderVizPills(); syncVizUI();
+        });
+        document.getElementById('btn-del-viz').addEventListener('click', () => {
+            if (vizLayers.length <= 1) return showToast('Minimal 1 layer visualizer', 'error');
+            vizLayers.splice(activeVizIdx, 1);
+            activeVizIdx = Math.max(0, activeVizIdx - 1);
+            renderVizPills(); syncVizUI();
+        });
+        ['viz-style', 'viz-particles', 'viz-color-a', 'viz-color-b'].forEach(id => {
+            document.getElementById(id).addEventListener('input', e => {
+                const key = id.replace('viz-', '').replace('color-a', 'colorA').replace('color-b', 'colorB');
+                vizLayers[activeVizIdx][key] = e.target.value;
+            });
+        });
+        document.getElementById('viz-width').addEventListener('input', e => {
+            vizLayers[activeVizIdx].width = parseInt(e.target.value, 10);
+            document.getElementById('viz-width-val').textContent = e.target.value + '%';
+        });
+        document.getElementById('viz-scale').addEventListener('input', e => {
+            vizLayers[activeVizIdx].scale = parseFloat(e.target.value);
+            document.getElementById('viz-scale-val').textContent = e.target.value + 'x';
+        });
+        document.getElementById('viz-y').addEventListener('input', e => {
+            vizLayers[activeVizIdx].y = parseInt(e.target.value, 10);
+            document.getElementById('viz-y-val').textContent = e.target.value + '%';
+        });
+        document.getElementById('viz-particle-speed').addEventListener('input', e => {
+            vizLayers[activeVizIdx].particleSpeed = parseFloat(e.target.value);
+            document.getElementById('viz-particle-speed-val').textContent = e.target.value + 'x';
+        });
+        document.getElementById('viz-playbar-height').addEventListener('input', e => {
+            vizLayers[activeVizIdx].playbarHeight = parseInt(e.target.value, 10);
+            document.getElementById('viz-playbar-height-val').textContent = e.target.value + 'px';
+        });
+        renderVizPills(); syncVizUI();
+
+        // --- Text Layer Controls ---
+        function renderTextPills() {
+            const container = document.getElementById('text-pills');
+            container.innerHTML = '';
+            textLayers.forEach((t, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'pill' + (idx === activeTextIdx ? ' active' : '');
+                btn.textContent = `Teks ${idx + 1}`;
+                btn.onclick = () => { activeTextIdx = idx; syncTextUI(); renderTextPills(); };
+                container.appendChild(btn);
+            });
+        }
+        function syncTextUI() {
+            const t = textLayers[activeTextIdx];
+            if (!t) return;
+            document.getElementById('text-content').value = t.content;
+            document.getElementById('text-font').value = t.font;
+            document.getElementById('text-color').value = t.color;
+            document.getElementById('text-effect').value = t.effect;
+            document.getElementById('text-anim').value = t.anim;
+            document.getElementById('text-size').value = t.size;
+            document.getElementById('text-size-val').textContent = t.size + 'px';
+            document.getElementById('text-y').value = t.y;
+            document.getElementById('text-y-val').textContent = t.y + '%';
+        }
+        document.getElementById('btn-add-text').addEventListener('click', () => {
+            if (textLayers.length >= 3) return showToast('Maksimal 3 layer teks', 'error');
+            textLayers.push({ id: Date.now(), content: 'Sub Teks', font: 'Poppins', color: '#e4e4e7', effect: 'shadow', anim: 'none', size: 28, y: 35 });
+            activeTextIdx = textLayers.length - 1;
+            renderTextPills(); syncTextUI();
+        });
+        document.getElementById('btn-del-text').addEventListener('click', () => {
+            if (textLayers.length <= 1) { textLayers[0].content = ''; syncTextUI(); return; }
+            textLayers.splice(activeTextIdx, 1);
+            activeTextIdx = Math.max(0, activeTextIdx - 1);
+            renderTextPills(); syncTextUI();
+        });
+        ['text-content', 'text-font', 'text-color', 'text-effect', 'text-anim'].forEach(id => {
+            document.getElementById(id).addEventListener('input', e => {
+                const key = id.replace('text-', '');
+                textLayers[activeTextIdx][key] = e.target.value;
+            });
+        });
+        document.getElementById('text-size').addEventListener('input', e => {
+            textLayers[activeTextIdx].size = parseInt(e.target.value, 10);
+            document.getElementById('text-size-val').textContent = e.target.value + 'px';
+        });
+        document.getElementById('text-y').addEventListener('input', e => {
+            textLayers[activeTextIdx].y = parseInt(e.target.value, 10);
+            document.getElementById('text-y-val').textContent = e.target.value + '%';
+        });
+        renderTextPills(); syncTextUI();
+
+        // --- BG & Overlay ---
+        document.getElementById('bg-upload').addEventListener('change', e => {
+            const f = e.target.files[0]; if (!f) return;
+            const img = new Image();
+            img.onload = () => { bgImage = img; showToast('Background dipasang', 'success'); };
+            img.src = URL.createObjectURL(f);
+        });
+        document.getElementById('btn-del-bg').addEventListener('click', () => { bgImage = null; showToast('Background dihapus', 'info'); });
+        document.getElementById('bg-dim').addEventListener('input', e => document.getElementById('bg-dim-val').textContent = e.target.value + '%');
+        document.getElementById('bg-blur').addEventListener('input', e => document.getElementById('bg-blur-val').textContent = e.target.value + 'px');
+
+        document.getElementById('overlay-upload').addEventListener('change', e => {
+            const f = e.target.files[0]; if (!f) return;
+            const img = new Image();
+            img.onload = () => { overlayImage = img; showToast('Overlay dipasang', 'success'); };
+            img.src = URL.createObjectURL(f);
+        });
+        document.getElementById('btn-del-overlay').addEventListener('click', () => { overlayImage = null; showToast('Overlay dihapus', 'info'); });
+        ['overlay-x', 'overlay-y', 'overlay-size', 'overlay-opacity'].forEach(id => {
+            document.getElementById(id).addEventListener('input', e => {
+                document.getElementById(id + '-val').textContent = e.target.value + '%';
+            });
+        });
+
+        // --- Lyrics & AI Detection ---
+        // Gemini API key diatur terpusat di Pengaturan Kreasi Studio (menu utama)
+        // dan tersimpan di 'joivis_gemini_key'; deteksi di bawah membaca dari sana.
+
+        function parseLyricsText(text) {
+            const lines = text.split('\n');
+            const res = [];
+            const regex = /\[(\d{2}):(\d{2}(?:\.\d{1,3})?)\](.*)/;
+            lines.forEach(line => {
+                const m = line.match(regex);
+                if (m) {
+                    const time = parseInt(m[1], 10) * 60 + parseFloat(m[2]);
+                    res.push({ time, text: m[3].trim() });
+                }
+            });
+            res.sort((a, b) => a.time - b.time);
+            parsedLyrics = res;
+        }
+        document.getElementById('lyrics-input').addEventListener('input', e => parseLyricsText(e.target.value));
+        document.getElementById('lyrics-size').addEventListener('input', e => document.getElementById('lyrics-size-val').textContent = e.target.value + 'px');
+        document.getElementById('lyrics-y').addEventListener('input', e => document.getElementById('lyrics-y-val').textContent = e.target.value + '%');
+
+        document.getElementById('btn-detect-lyrics').addEventListener('click', async () => {
+            const apiKey = safeGet('joivis_gemini_key', '').trim();
+            if (!apiKey) { try { if (window.parent !== window) window.parent.postMessage('ks:open-settings', '*'); } catch (e) {} return showToast('Atur Gemini API Key di Pengaturan Kreasi Studio (menu utama) terlebih dahulu', 'error'); }
+            const fileInput = document.getElementById('audio-upload');
+            if (!fileInput.files[0]) return showToast('Upload file audio terlebih dahulu untuk deteksi AI', 'error');
+
+            showToast('Mendeteksi lirik dengan Gemini AI...', 'info');
+            try {
+                const file = fileInput.files[0];
+                const base64 = await new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(reader.result.split(',')[1]);
+                    reader.onerror = reject;
+                    reader.readAsDataURL(file);
+                });
+
+                const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{
+                            parts: [
+                                { text: "Transkripsikan lirik lagu ini dalam format LRC yang akurat dengan timestamp [mm:ss.xx]. Hanya keluarkan teks LRC tanpa penjelasan." },
+                                { inlineData: { mimeType: file.type || 'audio/mp3', data: base64 } }
+                            ]
+                        }]
+                    })
+                });
+                const data = await resp.json();
+                if (data.error) throw new Error(data.error.message);
+                const lrc = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                if (data.usageMetadata?.totalTokenCount) {
+                    sessionTokens += data.usageMetadata.totalTokenCount;
+                    document.getElementById('token-usage').textContent = `Token sesi: ${sessionTokens}`;
+                }
+                document.getElementById('lyrics-input').value = lrc.replace(/```[a-z]*\n?/gi, '').replace(/```/g, '').trim();
+                parseLyricsText(document.getElementById('lyrics-input').value);
+                showToast('Lirik berhasil dideteksi!', 'success');
+            } catch (err) {
+                showToast('Gagal: ' + err.message, 'error');
+            }
+        });
+
+        // Lyrics Modal
+        document.getElementById('btn-open-lyrics-modal').addEventListener('click', () => {
+            parseLyricsText(document.getElementById('lyrics-input').value);
+            const list = document.getElementById('lyrics-modal-list');
+            list.textContent = '';
+            if (parsedLyrics.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'empty-state';
+                empty.textContent = 'Belum ada lirik berformat [mm:ss.xx]';
+                list.appendChild(empty);
+            } else {
+                parsedLyrics.forEach((item) => {
+                    const row = document.createElement('div');
+                    row.className = 'lyrics-row';
+                    const minus = document.createElement('button');
+                    minus.type = 'button'; minus.className = 'btn btn-sm'; minus.setAttribute('aria-label', 'Geser lirik -0.5 detik'); minus.textContent = '-0.5s';
+                    const time = document.createElement('span');
+                    time.className = 'time-chip'; time.textContent = formatTime(item.time);
+                    const plus = document.createElement('button');
+                    plus.type = 'button'; plus.className = 'btn btn-sm'; plus.setAttribute('aria-label', 'Geser lirik +0.5 detik'); plus.textContent = '+0.5s';
+                    const input = document.createElement('input');
+                    input.type = 'text'; input.className = 'lyrics-text'; input.value = item.text; input.setAttribute('aria-label', 'Teks lirik');
+                    minus.onclick = () => { item.time = Math.max(0, item.time - 0.5); time.textContent = formatTime(item.time); };
+                    plus.onclick = () => { item.time += 0.5; time.textContent = formatTime(item.time); };
+                    input.oninput = (e) => { item.text = e.target.value; };
+                    row.append(minus, time, plus, input);
+                    list.appendChild(row);
+                });
+            }
+            document.getElementById('lyrics-modal').classList.remove('hidden');
+        });
+        const closeLyricsModal = () => {
+            if (parsedLyrics.length > 0) {
+                const lrc = parsedLyrics.map(i => {
+                    const m = Math.floor(i.time / 60).toString().padStart(2, '0');
+                    const s = (i.time % 60).toFixed(2).padStart(5, '0');
+                    return `[${m}:${s}] ${i.text}`;
+                }).join('\n');
+                document.getElementById('lyrics-input').value = lrc;
+            }
+            document.getElementById('lyrics-modal').classList.add('hidden');
+        };
+        document.getElementById('btn-close-lyrics-modal').onclick = closeLyricsModal;
+        document.getElementById('btn-save-lyrics-modal').onclick = closeLyricsModal;
+
+        // --- Procedural Sound Effects Engine ---
+        function createNoiseBuffer(seconds = 2) {
+            const len = audioCtx.sampleRate * seconds;
+            const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+            const data = buf.getChannelData(0);
+            let lastOut = 0;
+            for (let i = 0; i < len; i++) {
+                const white = Math.random() * 2 - 1;
+                data[i] = (lastOut + (0.04 * white)) / 1.04;
+                lastOut = data[i];
+                data[i] *= 2.5;
+            }
+            return buf;
+        }
+        function startSfx(type) {
+            initAudioContext();
+            if (activeSfx[type]) return;
+            const nodes = [], intervals = [];
+            if (type === 'rain') {
+                const src = audioCtx.createBufferSource(); src.buffer = createNoiseBuffer(3); src.loop = true;
+                const filter = audioCtx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.value = 1100; filter.Q.value = 0.6;
+                const g = audioCtx.createGain(); g.gain.value = 0.45;
+                src.connect(filter); filter.connect(g); g.connect(sfxMasterGain); src.start();
+                nodes.push(src, filter, g);
+            } else if (type === 'wind') {
+                const src = audioCtx.createBufferSource(); src.buffer = createNoiseBuffer(4); src.loop = true;
+                const filter = audioCtx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.value = 400; filter.Q.value = 3.5;
+                const lfo = audioCtx.createOscillator(); lfo.frequency.value = 0.18;
+                const lfoGain = audioCtx.createGain(); lfoGain.gain.value = 260;
+                lfo.connect(lfoGain); lfoGain.connect(filter.frequency);
+                const g = audioCtx.createGain(); g.gain.value = 0.55;
+                src.connect(filter); filter.connect(g); g.connect(sfxMasterGain); src.start(); lfo.start();
+                nodes.push(src, filter, lfo, lfoGain, g);
+            } else if (type === 'waves') {
+                const src = audioCtx.createBufferSource(); src.buffer = createNoiseBuffer(5); src.loop = true;
+                const filter = audioCtx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 380;
+                const g = audioCtx.createGain(); g.gain.value = 0.35;
+                const lfo = audioCtx.createOscillator(); lfo.frequency.value = 0.12;
+                const lfoGain = audioCtx.createGain(); lfoGain.gain.value = 0.3;
+                lfo.connect(lfoGain); lfoGain.connect(g.gain);
+                src.connect(filter); filter.connect(g); g.connect(sfxMasterGain); src.start(); lfo.start();
+                nodes.push(src, filter, lfo, lfoGain, g);
+            } else if (type === 'fire') {
+                const src = audioCtx.createBufferSource(); src.buffer = createNoiseBuffer(3); src.loop = true;
+                const filter = audioCtx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 220;
+                const g = audioCtx.createGain(); g.gain.value = 0.4;
+                src.connect(filter); filter.connect(g); g.connect(sfxMasterGain); src.start();
+                nodes.push(src, filter, g);
+                intervals.push(setInterval(() => {
+                    if (!activeSfx.fire || Math.random() > 0.45) return;
+                    const osc = audioCtx.createOscillator(), cg = audioCtx.createGain();
+                    osc.type = 'square'; osc.frequency.setValueAtTime(1400 + Math.random() * 2000, audioCtx.currentTime);
+                    cg.gain.setValueAtTime(0.08, audioCtx.currentTime); cg.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.035);
+                    osc.connect(cg); cg.connect(sfxMasterGain); osc.start(); osc.stop(audioCtx.currentTime + 0.04);
+                }, 120));
+            } else if (type === 'night') {
+                intervals.push(setInterval(() => {
+                    if (!activeSfx.night) return;
+                    const now = audioCtx.currentTime;
+                    for (let i = 0; i < 3; i++) {
+                        const osc = audioCtx.createOscillator(), cg = audioCtx.createGain();
+                        osc.type = 'sine'; osc.frequency.setValueAtTime(4200 + Math.random() * 200, now + i * 0.07);
+                        cg.gain.setValueAtTime(0.001, now + i * 0.07); cg.gain.linearRampToValueAtTime(0.045, now + i * 0.07 + 0.015);
+                        cg.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.05);
+                        osc.connect(cg); cg.connect(sfxMasterGain); osc.start(now + i * 0.07); osc.stop(now + i * 0.07 + 0.055);
+                    }
+                }, 1600));
+            }
+            activeSfx[type] = { nodes, intervals };
+        }
+        function stopSfx(type) {
+            const entry = activeSfx[type]; if (!entry) return;
+            entry.nodes.forEach(n => { try { if (n.stop) n.stop(); } catch (e) {} try { n.disconnect(); } catch (e) {} });
+            entry.intervals.forEach(clearInterval);
+            delete activeSfx[type];
+        }
+        function updateSfxBtnUI(btn, isOn) {
+            const badge = btn.querySelector('.sfx-badge');
+            if (isOn) {
+                btn.classList.add('is-on');
+                badge.textContent = 'ON'; badge.className = 'sfx-badge is-on';
+            } else {
+                btn.classList.remove('is-on');
+                badge.textContent = 'OFF'; badge.className = 'sfx-badge';
+            }
+        }
+        document.querySelectorAll('.sfx-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const type = btn.dataset.sfx;
+                if (activeSfx[type]) { stopSfx(type); updateSfxBtnUI(btn, false); }
+                else { startSfx(type); updateSfxBtnUI(btn, true); }
+            });
+        });
+        document.getElementById('btn-stop-all-sfx').addEventListener('click', () => {
+            Object.keys(activeSfx).forEach(stopSfx);
+            document.querySelectorAll('.sfx-btn').forEach(btn => updateSfxBtnUI(btn, false));
+            showToast('Semua SFX dimatikan', 'info');
+        });
+        document.getElementById('sfx-volume').addEventListener('input', e => {
+            const val = parseInt(e.target.value, 10);
+            document.getElementById('sfx-vol-val').textContent = val + '%';
+            if (sfxMasterGain) sfxMasterGain.gain.value = val / 100;
+        });
+
+        // --- Render Loop & Canvas Drawing ---
+        function render() {
+            requestAnimationFrame(render);
+            const W = canvas.width, H = canvas.height;
+            ctx.clearRect(0, 0, W, H);
+            ctx.fillStyle = '#09090b';
+            ctx.fillRect(0, 0, W, H);
+
+            // Update Audio Fade-in / Fade-out dynamically
+            updateAudioFades();
+
+            // 1. Background
+            if (bgImage) {
+                ctx.save();
+                const blur = parseInt(document.getElementById('bg-blur').value, 10);
+                const fx = document.getElementById('bg-fx').value;
+                let filterStr = blur > 0 ? `blur(${blur}px) ` : '';
+                if (fx === 'mono') filterStr += 'grayscale(100%) ';
+                if (fx === 'warm') filterStr += 'sepia(40%) saturate(130%) ';
+                if (fx === 'cool') filterStr += 'hue-rotate(180deg) saturate(110%) ';
+                if (fx === 'contrast') filterStr += 'contrast(150%) ';
+                if (filterStr) ctx.filter = filterStr.trim();
+                const scale = Math.max(W / bgImage.width, H / bgImage.height);
+                const bw = bgImage.width * scale, bh = bgImage.height * scale;
+                ctx.drawImage(bgImage, (W - bw) / 2, (H - bh) / 2, bw, bh);
+                ctx.restore();
+            }
+            const dim = parseInt(document.getElementById('bg-dim').value, 10) / 100;
+            if (dim > 0) { ctx.fillStyle = `rgba(0,0,0,${dim})`; ctx.fillRect(0, 0, W, H); }
+
+            // Audio Analysis Data
+            let bass = 0;
+            if (analyser && dataArray) {
+                analyser.getByteFrequencyData(dataArray);
+                for (let i = 0; i < 10; i++) bass += dataArray[i];
+                bass /= (10 * 255);
+            } else {
+                dataArray = new Uint8Array(128);
+            }
+
+            const nowSec = performance.now() / 1000;
+
+            // 2. Visualizer Layers
+            vizLayers.forEach(v => {
+                const grad = ctx.createLinearGradient(0, 0, W, H);
+                grad.addColorStop(0, v.colorA);
+                grad.addColorStop(1, v.colorB);
+                ctx.fillStyle = grad;
+                ctx.strokeStyle = grad;
+
+                const areaW = W * (v.width / 100);
+                const startX = (W - areaW) / 2;
+                const centerY = H * (v.y / 100);
+                const count = 48;
+                const step = areaW / count;
+
+                if (v.style === 'bars' || v.style === 'roundbars' || v.style === 'led') {
+                    for (let i = 0; i < count; i++) {
+                        const val = (dataArray[i * 2] || 0) / 255;
+                        const bh = Math.max(4, val * (H * 0.35) * v.scale);
+                        const x = startX + i * step + step * 0.15;
+                        const bw = step * 0.7;
+                        if (v.style === 'roundbars') {
+                            ctx.beginPath();
+                            ctx.roundRect(x, centerY - bh, bw, bh, bw / 2);
+                            ctx.fill();
+                        } else if (v.style === 'led') {
+                            const segs = Math.floor(bh / 10);
+                            for (let s = 0; s < segs; s++) ctx.fillRect(x, centerY - s * 10 - 7, bw, 6);
+                        } else {
+                            ctx.fillRect(x, centerY - bh, bw, bh);
+                        }
+                    }
+                } else if (v.style === 'mirror') {
+                    for (let i = 0; i < count; i++) {
+                        const val = (dataArray[i * 2] || 0) / 255;
+                        const bh = Math.max(4, val * (H * 0.25) * v.scale);
+                        const x = startX + i * step + step * 0.15;
+                        ctx.fillRect(x, centerY - bh, step * 0.7, bh * 2);
+                    }
+                } else if (v.style === 'radial' || v.style === 'radialspin' || v.style === 'ncspulse') {
+                    const radius = Math.min(W, H) * 0.16 * v.scale * (v.style === 'ncspulse' ? (1 + bass * 0.25) : 1);
+                    const spin = v.style === 'radialspin' ? nowSec * 0.8 : 0;
+                    ctx.beginPath();
+                    ctx.arc(W / 2, centerY, radius, 0, Math.PI * 2);
+                    ctx.lineWidth = 3;
+                    ctx.stroke();
+                    for (let i = 0; i < 64; i++) {
+                        const ang = (i / 64) * Math.PI * 2 + spin;
+                        const val = (dataArray[i] || 0) / 255;
+                        const len = val * 110 * v.scale;
+                        ctx.beginPath();
+                        ctx.moveTo(W / 2 + Math.cos(ang) * radius, centerY + Math.sin(ang) * radius);
+                        ctx.lineTo(W / 2 + Math.cos(ang) * (radius + len), centerY + Math.sin(ang) * (radius + len));
+                        ctx.lineWidth = 4;
+                        ctx.stroke();
+                    }
+                } else if (v.style === 'wave' || v.style === 'dna') {
+                    ctx.beginPath();
+                    ctx.lineWidth = 3;
+                    for (let i = 0; i < count; i++) {
+                        const val = ((dataArray[i * 2] || 0) / 255 - 0.5) * 180 * v.scale;
+                        const x = startX + i * step;
+                        const y = centerY + (v.style === 'dna' ? Math.sin(i * 0.4 + nowSec * 4) * (40 + Math.abs(val)) : val);
+                        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                    }
+                    ctx.stroke();
+                } else if (v.style === 'starburst') {
+                    for (let i = 0; i < 32; i++) {
+                        const ang = (i / 32) * Math.PI * 2 + nowSec * 0.3;
+                        const val = (dataArray[i * 2] || 0) / 255;
+                        ctx.beginPath();
+                        ctx.moveTo(W / 2, centerY);
+                        ctx.lineTo(W / 2 + Math.cos(ang) * (40 + val * 220 * v.scale), centerY + Math.sin(ang) * (40 + val * 220 * v.scale));
+                        ctx.lineWidth = 2.5;
+                        ctx.stroke();
+                    }
+                } else if (v.style === 'playbar') {
+                    const barH = v.playbarHeight ?? 8;
+                    const barY = centerY - barH / 2;
+                    const effectiveDur = getEffectiveDuration();
+                    const elapsed = getCutRelativeElapsed();
+                    const pct = effectiveDur > 0 ? Math.min(1, Math.max(0, elapsed / effectiveDur)) : 0;
+
+                    ctx.save();
+                    ctx.fillStyle = 'rgba(255,255,255,0.2)';
+                    ctx.beginPath();
+                    ctx.roundRect(startX, barY, areaW, barH, barH / 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = grad;
+                    if (pct > 0) {
+                        ctx.beginPath();
+                        ctx.roundRect(startX, barY, Math.max(barH, areaW * pct), barH, barH / 2);
+                        ctx.fill();
+                    }
+
+                    // Bar Text
+                    const curStr = formatTime(getCurrentAudioPosition());
+                    const durStr = formatTime(cutStartTime + effectiveDur);
+                    const fontSize = Math.max(12, Math.round(W * 0.014));
+                    ctx.font = `600 ${fontSize}px "DM Sans", monospace`;
+                    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+                    ctx.shadowColor = 'rgba(0,0,0,0.8)';
+                    ctx.shadowBlur = 4;
+                    ctx.textBaseline = 'bottom';
+
+                    ctx.textAlign = 'left';
+                    ctx.fillText(curStr, startX, barY - 8);
+                    ctx.textAlign = 'right';
+                    ctx.fillText(durStr, startX + areaW, barY - 8);
+                    ctx.restore();
+                }
+
+                // Particles
+                if (v.particles !== 'none') {
+                    const pSpeed = v.particleSpeed ?? 1.0;
+                    if (particles.length < 45) {
+                        particles.push({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - 0.5) * 1.5, vy: v.particles === 'snow' ? 1 + Math.random() * 2 : -1 - Math.random() * 2, r: 2 + Math.random() * 3, c: Math.random() > 0.5 ? v.colorA : v.colorB });
+                    }
+                    particles.forEach(p => {
+                        p.x += p.vx * pSpeed;
+                        p.y += p.vy * (1 + bass * 2) * pSpeed;
+                        if (p.y < 0) p.y = H; if (p.y > H) p.y = 0;
+                        if (p.x < 0) p.x = W; if (p.x > W) p.x = 0;
+                        ctx.fillStyle = v.particles === 'confetti' ? p.c : 'rgba(255,255,255,0.75)';
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, p.r * (v.particles === 'sparkles' ? (0.7 + bass) : 1), 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+                }
+            });
+
+            // 3. Overlay (User Custom)
+            if (overlayImage) {
+                ctx.save();
+                ctx.globalCompositeOperation = document.getElementById('overlay-blend').value;
+                ctx.globalAlpha = parseInt(document.getElementById('overlay-opacity').value, 10) / 100;
+                const ox = W * (parseInt(document.getElementById('overlay-x').value, 10) / 100);
+                const oy = H * (parseInt(document.getElementById('overlay-y').value, 10) / 100);
+                const ow = W * (parseInt(document.getElementById('overlay-size').value, 10) / 100);
+                const oh = ow * (overlayImage.height / overlayImage.width);
+                ctx.drawImage(overlayImage, ox - ow / 2, oy - oh / 2, ow, oh);
+                ctx.restore();
+            }
+
+            // 4. Text Layers
+            textLayers.forEach(t => {
+                if (!t.content) return;
+                ctx.save();
+                let tx = W / 2, ty = H * (t.y / 100), scale = 1;
+                if (t.anim === 'pulse') scale = 1 + bass * 0.15;
+                if (t.anim === 'float') ty += Math.sin(nowSec * 2) * 10;
+                if (t.anim === 'shake') { tx += (Math.random() - 0.5) * bass * 12; ty += (Math.random() - 0.5) * bass * 12; }
+                if (t.anim === 'glitch' && Math.random() < 0.15) tx += (Math.random() - 0.5) * 18;
+
+                ctx.translate(tx, ty);
+                ctx.scale(scale, scale);
+                ctx.font = `bold ${t.size}px "${t.font}", sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = t.color;
+
+                if (t.effect === 'shadow') { ctx.shadowColor = 'rgba(0,0,0,0.85)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 4; }
+                else if (t.effect === 'glow' || t.effect === 'neon') { ctx.shadowColor = t.color; ctx.shadowBlur = t.effect === 'neon' ? 25 : 14; }
+
+                if (t.effect === 'outline') {
+                    ctx.lineWidth = 4; ctx.strokeStyle = '#000000'; ctx.strokeText(t.content, 0, 0);
+                }
+                ctx.fillText(t.content, 0, 0);
+                ctx.restore();
+            });
+
+            // 5. Lyrics
+            if (parsedLyrics.length > 0 && !isDemoMode) {
+                const cur = audioEl.currentTime;
+                let activeIdx = -1;
+                for (let i = 0; i < parsedLyrics.length; i++) {
+                    if (cur >= parsedLyrics[i].time) activeIdx = i; else break;
+                }
+                if (activeIdx !== -1) {
+                    const line = parsedLyrics[activeIdx];
+                    const nextTime = parsedLyrics[activeIdx + 1] ? parsedLyrics[activeIdx + 1].time : (audioEl.duration || line.time + 5);
+                    const progress = Math.min(1, Math.max(0, (cur - line.time) / Math.max(0.5, nextTime - line.time)));
+                    const lSize = parseInt(document.getElementById('lyrics-size').value, 10);
+                    const lFont = document.getElementById('lyrics-font').value;
+                    const lY = H * (parseInt(document.getElementById('lyrics-y').value, 10) / 100);
+                    const mode = document.getElementById('lyrics-mode').value;
+
+                    ctx.save();
+                    ctx.font = `bold ${lSize}px "${lFont}", sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.shadowColor = 'rgba(0,0,0,0.9)';
+                    ctx.shadowBlur = 10;
+
+                    if (mode === 'normal') {
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillText(line.text, W / 2, lY);
+                    } else if (mode === 'word') {
+                        const words = line.text.split(' ');
+                        const activeWords = Math.ceil(progress * words.length);
+                        const fullW = ctx.measureText(line.text).width;
+                        let curX = W / 2 - fullW / 2;
+                        ctx.textAlign = 'left';
+                        words.forEach((w, wi) => {
+                            ctx.fillStyle = wi < activeWords ? '#c084fc' : 'rgba(255,255,255,0.45)';
+                            ctx.fillText(w + ' ', curX, lY);
+                            curX += ctx.measureText(w + ' ').width;
+                        });
+                    } else if (mode === 'char') {
+                        const chars = line.text.split('');
+                        const activeChars = Math.ceil(progress * chars.length);
+                        const fullW = ctx.measureText(line.text).width;
+                        let curX = W / 2 - fullW / 2;
+                        ctx.textAlign = 'left';
+                        chars.forEach((c, ci) => {
+                            ctx.fillStyle = ci < activeChars ? '#c084fc' : 'rgba(255,255,255,0.45)';
+                            ctx.fillText(c, curX, lY);
+                            curX += ctx.measureText(c).width;
+                        });
+                    }
+                    ctx.restore();
+                }
+            }
+
+            // 6. Outro Logo Overlay (-2s sebelum video/audio berakhir dengan transisi fade-in)
+            const effectiveDur = getEffectiveDuration();
+            const elapsed = getCutRelativeElapsed();
+            const remainingTime = effectiveDur - elapsed;
+
+            if (effectiveDur > 2.5 && remainingTime <= 2.0 && remainingTime >= -0.5) {
+                const currentRatio = document.getElementById('aspect-ratio').value;
+                const outroImg = outroImages[currentRatio] || outroImages['16:9'];
+
+                // Fade In effect selama rentang 2s sampai 1s sisa, lalu tahan penuh sampai akhir
+                // 2.0 -> 0.0 alpha, 1.0 -> 1.0 alpha
+                const fadeProgress = Math.min(1.0, Math.max(0.0, (2.0 - remainingTime) / 0.8));
+
+                ctx.save();
+                ctx.globalAlpha = fadeProgress;
+
+                // Vignette background fade di belakang logo outro agar lebih dramatis
+                ctx.fillStyle = `rgba(0, 0, 0, ${fadeProgress * 0.85})`;
+                ctx.fillRect(0, 0, W, H);
+
+                if (outroImg.complete && outroImg.naturalWidth > 0) {
+                    // Gambar menutupi canvas sesuai aspect ratio
+                    const scale = Math.max(W / outroImg.naturalWidth, H / outroImg.naturalHeight);
+                    const lw = outroImg.naturalWidth * scale;
+                    const lh = outroImg.naturalHeight * scale;
+                    ctx.drawImage(outroImg, (W - lw) / 2, (H - lh) / 2, lw, lh);
+                } else {
+                    // Fallback procedural Logo JoiVis jika gambar offline/lagi loading
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = `bold ${Math.round(W * 0.08)}px "Syne", sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.shadowColor = '#8b5cf6';
+                    ctx.shadowBlur = 25;
+                    ctx.fillText('JoiViz', W / 2, H / 2 - 20);
+                    ctx.font = `600 ${Math.round(W * 0.024)}px "DM Sans", sans-serif`;
+                    ctx.fillStyle = '#a1a1aa';
+                    ctx.fillText('AUDIO VISUALIZER', W / 2, H / 2 + 35);
+                }
+                ctx.restore();
+            }
+        }
+        render();
+
+        // --- Render / Export Video ---
+        let renderAudioStartCtx = 0;
+        let renderTargetDuration = 0;
+
+        function startRender() {
+            initAudioContext();
+            
+            // Tentukan target durasi render
+            renderTargetDuration = getEffectiveDuration();
+            if (renderTargetDuration <= 0) {
+                showToast('Durasi audio tidak valid untuk render', 'error');
+                return;
+            }
+
+            // Tampilkan Modal & Reset Tampilan
+            const modal = document.getElementById('render-modal');
+            const progressSection = document.getElementById('render-progress-section');
+            const doneSection = document.getElementById('render-done-section');
+            const pBar = document.getElementById('render-progress-bar');
+            const pctText = document.getElementById('render-status-pct');
+            const timeText = document.getElementById('render-status-time');
+
+            modal.classList.remove('hidden');
+            progressSection.classList.remove('hidden');
+            doneSection.classList.add('hidden');
+            pBar.style.width = '0%';
+            pctText.textContent = '0%';
+            timeText.textContent = `0:00 / ${formatTime(renderTargetDuration)}`;
+
+            // Siapkan posisi awal audio
+            applyCutPosition();
+
+            if (isDemoMode) {
+                startDemo();
+            } else {
+                audioEl.currentTime = cutStartTime;
+                audioEl.play().catch(e => console.warn('Audio play during render:', e));
+                isPlaying = true;
+                setPlayIcon(true);
+            }
+
+            // Mute speaker lokal agar audio tidak tabrakan, tetapi tetap mengalir ke destNode rekaman
+            if (speakerGainNode) speakerGainNode.gain.value = 0;
+
+            const canvasStream = canvas.captureStream(30);
+            const streamTracks = [...canvasStream.getVideoTracks()];
+
+            if (destNode && destNode.stream && destNode.stream.getAudioTracks().length > 0) {
+                streamTracks.push(...destNode.stream.getAudioTracks());
+            }
+
+            const combined = new MediaStream(streamTracks);
+            const preferredTypes = [
+                'video/mp4;codecs=avc1,mp4a.40.2',
+                'video/mp4',
+                'video/webm;codecs=vp9,opus',
+                'video/webm;codecs=vp8,opus',
+                'video/webm'
+            ];
+            const mimeType = preferredTypes.find(t => MediaRecorder.isTypeSupported(t)) || 'video/webm';
+
+            recordedChunks = [];
+            try {
+                mediaRecorder = new MediaRecorder(combined, { 
+                    mimeType: mimeType,
+                    videoBitsPerSecond: 6000000 
+                });
+            } catch (err) {
+                mediaRecorder = new MediaRecorder(combined);
+            }
+
+            mediaRecorder.ondataavailable = (e) => {
+                if (e.data && e.data.size > 0) {
+                    recordedChunks.push(e.data);
+                }
+            };
+
+            mediaRecorder.onstop = () => {
+                lastRenderedBlob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || 'video/webm' });
+                
+                // Pulihkan audio speaker
+                if (speakerGainNode) speakerGainNode.gain.value = 1;
+
+                // Tampilkan menu download
+                progressSection.classList.add('hidden');
+                doneSection.classList.remove('hidden');
+                
+                const mb = (lastRenderedBlob.size / (1024 * 1024)).toFixed(2);
+                document.getElementById('render-file-info').textContent = `Video siap diunduh! Ukuran: ${mb} MB (${formatTime(renderTargetDuration)})`;
+                showToast('Render video selesai! Silakan unduh.', 'success');
+            };
+
+            mediaRecorder.start(200);
+            isRecording = true;
+            renderAudioStartCtx = audioCtx ? audioCtx.currentTime : performance.now() / 1000;
+            const renderStartWallTime = performance.now();
+
+            if (recordTimer) clearInterval(recordTimer);
+
+            // Interval Timer Pemeriksaan & Auto-Stop Akurat
+            recordTimer = setInterval(() => {
+                if (!isRecording) {
+                    clearInterval(recordTimer);
+                    return;
+                }
+
+                // Hitung elapsed time dengan 3 sumber untuk menjamin tidak macet
+                let elapsed = 0;
+                if (!isDemoMode && audioEl.duration) {
+                    elapsed = Math.max(0, audioEl.currentTime - cutStartTime);
+                } else if (audioCtx) {
+                    elapsed = Math.max(0, audioCtx.currentTime - renderAudioStartCtx);
+                } else {
+                    elapsed = (performance.now() - renderStartWallTime) / 1000;
+                }
+
+                const pct = Math.min(100, Math.max(0, (elapsed / renderTargetDuration) * 100));
+                pBar.style.width = pct + '%';
+                pctText.textContent = `${Math.round(pct)}%`;
+                timeText.textContent = `${formatTime(elapsed)} / ${formatTime(renderTargetDuration)}`;
+
+                // Auto stop jika target durasi tercapai, atau jika audio full sudah mencapai akhir
+                const isFullFinished = (cutMode === 'full' && !isDemoMode && (audioEl.ended || audioEl.currentTime >= audioEl.duration - 0.2));
+                const isTargetDurationReached = elapsed >= renderTargetDuration;
+
+                if (isTargetDurationReached || isFullFinished) {
+                    pBar.style.width = '100%';
+                    pctText.textContent = '100%';
+                    timeText.textContent = `${formatTime(renderTargetDuration)} / ${formatTime(renderTargetDuration)}`;
+                    stopRender();
+                }
+            }, 100);
+        }
+
+        function stopRender() {
+            if (!isRecording) return;
+            isRecording = false;
+            
+            if (recordTimer) {
+                clearInterval(recordTimer);
+                recordTimer = null;
+            }
+
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                try {
+                    mediaRecorder.stop();
+                } catch (e) {
+                    console.error('Error stopping recorder:', e);
+                }
+            }
+
+            if (isDemoMode) {
+                stopDemo();
+            } else {
+                audioEl.pause();
+            }
+
+            isPlaying = false;
+            setPlayIcon(false);
+        }
+
+        function downloadVideo(ext) {
+            if (!lastRenderedBlob || recordedChunks.length === 0) {
+                showToast('Video belum selesai diproses', 'error');
+                return;
+            }
+
+            const downloadMime = ext === 'mp4' ? 'video/mp4' : 'video/webm';
+            const fileBlob = new Blob(recordedChunks, { type: downloadMime });
+            const url = URL.createObjectURL(fileBlob);
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            a.href = url;
+            
+            const modeName = cutMode === 'full' ? 'Full' : `${cutMode}s`;
+            a.download = `JoiVis-${modeName}-${Date.now()}.${ext}`;
+            document.body.appendChild(a);
+            a.click();
+            
+            setTimeout(() => {
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }, 2000);
+
+            showToast(`Mengunduh JoiVis.${ext}`, 'success');
+        }
+
+        document.getElementById('btn-render').addEventListener('click', startRender);
+        document.getElementById('btn-stop-render').addEventListener('click', stopRender);
+        document.getElementById('btn-download-mp4').addEventListener('click', () => downloadVideo('mp4'));
+        document.getElementById('btn-download-webm').addEventListener('click', () => downloadVideo('webm'));
+        document.getElementById('btn-close-render-modal').addEventListener('click', () => {
+            document.getElementById('render-modal').classList.add('hidden');
+        });
+
+        // --- Modal: klik backdrop & Escape untuk menutup ---
+        document.getElementById('lyrics-modal').addEventListener('click', (e) => {
+            if (e.target === e.currentTarget) document.getElementById('btn-close-lyrics-modal').click();
+        });
+        document.getElementById('render-modal').addEventListener('click', (e) => {
+            if (e.target === e.currentTarget && !isRecording) e.currentTarget.classList.add('hidden');
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape') return;
+            const lm = document.getElementById('lyrics-modal');
+            if (!lm.classList.contains('hidden')) { document.getElementById('btn-close-lyrics-modal').click(); return; }
+            const rm = document.getElementById('render-modal');
+            if (!rm.classList.contains('hidden') && !isRecording) rm.classList.add('hidden');
+        });
+
+        // --- Rasio & resolusi diatur terpusat di Pengaturan Kreasi Studio ---
+        // Elemen select dipertahankan (tersembunyi) karena logika canvas membacanya;
+        // aplikasi utama mengirim nilai baru lewat postMessage.
+        window.addEventListener('message', (e) => {
+            if (!e.data || e.data.type !== 'ks:visual-settings') return;
+            const ratioSel = document.getElementById('aspect-ratio');
+            const resSel = document.getElementById('render-res');
+            if (ratioSel && e.data.ratio && ratioSel.value !== e.data.ratio) {
+                ratioSel.value = e.data.ratio;
+                ratioSel.dispatchEvent(new Event('change'));
+            }
+            if (resSel && e.data.res && resSel.value !== e.data.res) {
+                resSel.value = e.data.res;
+                resSel.dispatchEvent(new Event('change'));
+            }
+        });
+
+        // Error diteruskan ke Log terpusat di aplikasi utama Kreasi Studio.
+        window.addEventListener('error', (e) => {
+            try {
+                if (window.parent !== window && e && e.message) {
+                    window.parent.postMessage({ type: 'ks:log', source: 'Visual Kreasi', message: e.message, detail: (e.filename || '') + ':' + (e.lineno || '') }, '*');
+                }
+            } catch (err) { /* abaikan */ }
+        });
+        window.addEventListener('unhandledrejection', (e) => {
+            try {
+                if (window.parent !== window) {
+                    const r = e && e.reason;
+                    window.parent.postMessage({ type: 'ks:log', source: 'Visual Kreasi', message: (r && r.message) || String(r || 'Unhandled Rejection') }, '*');
+                }
+            } catch (err) { /* abaikan */ }
+        });
+
+        // --- Panel Cut Audio: bisa di-expand/collapse (di mobile tertutup secara default) ---
+        const cutToggleBtn = document.getElementById('btn-toggle-cut');
+        const cutPanelBody = document.getElementById('cut-panel-body');
+        function setCutPanelOpen(open) {
+            cutPanelBody.classList.toggle('hidden', !open);
+            cutToggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            cutToggleBtn.setAttribute('aria-label', open ? 'Tutup panel Cut Audio' : 'Buka panel Cut Audio');
+        }
+        cutToggleBtn.addEventListener('click', () => setCutPanelOpen(cutPanelBody.classList.contains('hidden')));
+        if (window.innerWidth < 720) setCutPanelOpen(false);
+
+        setPlayIcon(false);
+
+        // Initialize Cut UI values
+        updateCutUI();
+</script>
+</body>
+</html>

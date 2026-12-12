@@ -1,0 +1,1525 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="Kreasi Studio v.1 — satu studio untuk Lirik Kreasi, Narasi Kreasi, dan Visual Kreasi.">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f6f4">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121110">
+  <title>Kreasi Studio v.1</title>
+  <script>
+    // Terapkan tema sebelum render pertama agar tidak berkedip (FOUC).
+    try {
+      var savedTheme = localStorage.getItem('ks_theme');
+      if (savedTheme === 'dark' || (savedTheme === null && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+      }
+    } catch (e) { /* localStorage tidak tersedia: pakai tema terang */ }
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f6f4;
+      --surface: #ffffff;
+      --surface-2: #f3f1ec;
+      --border: #e4e1da;
+      --text: #1c1917;
+      --muted: #6f6a63;
+      --accent: #ea580c;
+      --accent-strong: #c2410c;
+      --accent-soft: #fff2e8;
+      --success: #059669;
+      --shadow: 0 1px 2px rgba(28, 25, 23, .05), 0 10px 28px rgba(28, 25, 23, .05);
+      --radius: 18px;
+    }
+    html.dark {
+      color-scheme: dark;
+      --bg: #121110;
+      --surface: #1e1d1b;
+      --surface-2: #282623;
+      --border: #37342f;
+      --text: #f5f3f0;
+      --muted: #a8a29e;
+      --accent: #ea580c;
+      --accent-strong: #fdba74;
+      --accent-soft: #38220f;
+      --success: #34d399;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 10px 28px rgba(0, 0, 0, .25);
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    ::selection { background: var(--accent); color: #fff; }
+    svg.ic { width: 20px; height: 20px; flex-shrink: 0; }
+    svg.ic-sm { width: 16px; height: 16px; flex-shrink: 0; }
+    svg.ic-lg { width: 26px; height: 26px; flex-shrink: 0; }
+
+    /* ---------- Shell header ---------- */
+    .ks-header {
+      flex: 0 0 auto;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: color-mix(in srgb, var(--bg) 85%, transparent);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding-top: env(safe-area-inset-top);
+    }
+    .ks-header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 8px 16px;
+      min-height: 60px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .ks-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border: 0;
+      background: none;
+      padding: 4px 0;
+      min-height: 44px;
+      text-align: left;
+      flex-shrink: 0;
+    }
+    .ks-logo {
+      width: 38px; height: 38px;
+      border-radius: 11px;
+      background: var(--accent);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 38%, transparent);
+    }
+    .ks-brand-text { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .ks-brand-name { font-size: 17px; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; }
+    .ks-version {
+      font-size: 10px; font-weight: 800; letter-spacing: .06em;
+      color: var(--accent-strong);
+      background: var(--accent-soft);
+      border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .ks-nav {
+      display: flex;
+      gap: 4px;
+      margin-left: auto;
+      padding: 4px;
+      border-radius: 13px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      overflow-x: auto;
+      scrollbar-width: none;
+      min-width: 0;
+    }
+    .ks-nav::-webkit-scrollbar { display: none; }
+    .ks-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 40px;
+      padding: 8px 13px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .ks-pill.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(28, 25, 23, .08); }
+    .ks-pill.active svg { color: var(--accent); }
+    .ks-pill:active { transform: scale(.97); }
+    .ks-icon-btn {
+      width: 42px; height: 42px;
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .ks-icon-btn:active { transform: scale(.95); }
+    .icon-sun { display: none; }
+    html.dark .icon-sun { display: block; }
+    html.dark .icon-moon { display: none; }
+    @media (max-width: 479px) {
+      .ks-brand-name { font-size: 15px; }
+      .ks-version { display: none; }
+      /* Ruang header sempit: logo saja, agar keempat ikon navigasi muat */
+      .ks-brand-text { display: none; }
+      .ks-header-inner { padding-inline: 8px; gap: 4px; }
+      .ks-logo { width: 34px; height: 34px; }
+      .ks-pill { font-size: 13px; padding-inline: 10px; }
+    }
+    /* Di mobile, navigasi hanya menampilkan ikon.
+       Label disembunyikan secara visual (pola sr-only) agar tetap terbaca screen reader. */
+    @media (max-width: 719px) {
+      .ks-pill { position: relative; padding-inline: 7px; justify-content: center; }
+      .ks-pill span {
+        position: absolute; width: 1px; height: 1px; overflow: hidden;
+        clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+      }
+    }
+
+    /* ---------- Area utama ---------- */
+    main { flex: 1 1 auto; min-height: 0; position: relative; display: flex; flex-direction: column; }
+    .ks-home { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+    .ks-home-inner { max-width: 1120px; margin: 0 auto; padding: 28px 16px 36px; }
+    @media (min-width: 720px) { .ks-home-inner { padding: 40px 24px 44px; } }
+
+    /* ---------- Hero menu ---------- */
+    .ks-eyebrow {
+      display: inline-block;
+      font-size: 11px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase;
+      color: var(--accent-strong);
+      background: var(--accent-soft);
+      border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+      padding: 5px 11px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+    .ks-hero h1 {
+      margin: 0 0 8px;
+      font-size: clamp(26px, 6vw, 40px);
+      font-weight: 800;
+      letter-spacing: -.03em;
+      line-height: 1.12;
+    }
+    .ks-hero h1 .hl { color: var(--accent); }
+    .ks-hero p {
+      margin: 0;
+      font-size: 15px;
+      color: var(--muted);
+      max-width: 620px;
+    }
+    .ks-stats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+    .ks-stat {
+      display: inline-flex; align-items: center; gap: 7px;
+      font-size: 12.5px; font-weight: 600; color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 13px;
+    }
+    .ks-stat svg { color: var(--accent); }
+
+    /* ---------- Kartu modul ---------- */
+    .ks-menu-title {
+      display: flex; align-items: center; gap: 9px;
+      font-size: 13px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase;
+      color: var(--muted);
+      margin: 34px 0 14px;
+    }
+    .ks-menu-title::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+    .ks-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    @media (min-width: 860px) { .ks-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } }
+    .ks-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      text-align: left;
+      width: 100%;
+      min-height: 44px;
+      padding: 22px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      transition: border-color .15s ease, transform .15s ease;
+    }
+    .ks-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .ks-card:active { transform: scale(.99); }
+    .ks-card-icon {
+      width: 54px; height: 54px;
+      border-radius: 16px;
+      background: var(--accent-soft);
+      border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
+      color: var(--accent-strong);
+      display: grid;
+      place-items: center;
+      margin-bottom: 16px;
+    }
+    .ks-card h2 { margin: 0 0 6px; font-size: 19px; font-weight: 800; letter-spacing: -.015em; }
+    .ks-card .ks-card-sub { display: block; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-strong); margin-bottom: 8px; }
+    .ks-card p { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.6; flex: 1; }
+    .ks-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
+    .ks-chip {
+      font-size: 11px; font-weight: 700;
+      color: var(--muted);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 10px;
+      white-space: nowrap;
+    }
+    .ks-card-cta {
+      display: inline-flex; align-items: center; gap: 7px;
+      margin-top: 18px;
+      font-size: 14px; font-weight: 800;
+      color: var(--accent-strong);
+    }
+    .ks-card-cta svg { transition: transform .15s ease; }
+    .ks-card:hover .ks-card-cta svg { transform: translateX(3px); }
+    .ks-last-badge {
+      position: absolute;
+      top: 14px; right: 14px;
+      font-size: 10.5px; font-weight: 800; letter-spacing: .04em;
+      color: var(--success);
+      background: color-mix(in srgb, var(--success) 12%, transparent);
+      border: 1px solid color-mix(in srgb, var(--success) 35%, transparent);
+      padding: 4px 9px;
+      border-radius: 999px;
+    }
+
+    /* ---------- Donasi ---------- */
+    .ks-donation {
+      margin-top: 28px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px 20px;
+    }
+    .ks-donation-icon {
+      width: 48px; height: 48px;
+      border-radius: 14px;
+      background: var(--accent-soft);
+      border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
+      color: var(--accent-strong);
+      display: grid; place-items: center;
+      flex-shrink: 0;
+    }
+    .ks-donation-text { flex: 1 1 260px; min-width: 0; }
+    .ks-donation-text strong { display: block; font-size: 15px; font-weight: 800; margin-bottom: 2px; }
+    .ks-donation-text span { font-size: 13px; color: var(--muted); }
+    .ks-donation-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .ks-copy-btn {
+      display: inline-flex; align-items: center; gap: 7px;
+      min-height: 44px;
+      padding: 9px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      font-size: 13px; font-weight: 700;
+    }
+    .ks-copy-btn:active { transform: scale(.97); }
+    .ks-copy-btn .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600; }
+
+    .ks-footer {
+      margin-top: 26px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+    .ks-footer strong { color: var(--text); }
+
+    /* ---------- Tampilan modul (iframe) ---------- */
+    .ks-module-view { flex: 1 1 auto; min-height: 0; position: relative; display: flex; }
+    .module-frame {
+      flex: 1 1 auto;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      border: 0;
+      background: var(--bg);
+      display: block;
+    }
+    .ks-loader {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-align: center;
+      padding: 24px;
+      background: var(--bg);
+    }
+    .ks-spinner {
+      width: 46px; height: 46px;
+      border-radius: 50%;
+      border: 4px solid var(--border);
+      border-top-color: var(--accent);
+      animation: ks-spin .8s linear infinite;
+      margin-bottom: 8px;
+    }
+    @keyframes ks-spin { to { transform: rotate(360deg); } }
+    .ks-loader strong { font-size: 15px; }
+    .ks-loader span { font-size: 13px; color: var(--muted); }
+
+    /* ---------- Modal Pengaturan AI ---------- */
+    .ks-modal {
+      position: fixed; inset: 0; z-index: 80;
+      background: rgba(20, 16, 12, .55);
+      display: flex; align-items: flex-end; justify-content: center;
+    }
+    .ks-modal-card {
+      background: var(--surface); color: var(--text);
+      width: 100%; max-width: 560px; max-height: 92dvh; overflow-y: auto;
+      border-radius: 24px 24px 0 0;
+      padding: 20px 18px calc(20px + env(safe-area-inset-bottom));
+      border: 1px solid var(--border); border-bottom: 0;
+    }
+    @media (min-width: 640px) {
+      .ks-modal { align-items: center; padding: 20px; }
+      .ks-modal-card { border-radius: 20px; border-bottom: 1px solid var(--border); padding: 24px; }
+    }
+    .ks-modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+    .ks-modal-head h2 { margin: 0; font-size: 17px; font-weight: 800; }
+    .ks-modal-note { font-size: 13px; color: var(--muted); margin: 12px 0 2px; line-height: 1.6; }
+    .ks-set-section { margin-top: 20px; }
+    .ks-set-section > h3 {
+      margin: 0 0 10px; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+      color: var(--accent-strong); display: flex; align-items: center; gap: 8px;
+    }
+    .ks-set-section > h3 svg { color: var(--accent); }
+    .ks-field { margin-bottom: 12px; min-width: 0; }
+    .ks-field label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+    .ks-hint { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.55; }
+    .ks-hint code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--accent-strong); }
+    .ks-hint a { color: var(--accent-strong); font-weight: 600; }
+    .ks-input {
+      width: 100%; min-height: 48px; padding: 11px 13px;
+      border-radius: 12px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 16px;
+    }
+    .ks-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+    select.ks-input {
+      appearance: none; -webkit-appearance: none; padding-right: 40px; text-overflow: ellipsis;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236f6a63' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 12px center;
+    }
+    html.dark select.ks-input {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a8a29e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    }
+    @media (min-width: 720px) { .ks-input { font-size: 14px; } }
+    .ks-input-row { display: flex; gap: 8px; min-width: 0; }
+    .ks-input-row .ks-input { flex: 1 1 auto; min-width: 0; }
+    .ks-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      min-height: 44px; padding: 9px 15px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--surface-2);
+      font-size: 13px; font-weight: 700; flex-shrink: 0;
+    }
+    .ks-btn:active { transform: scale(.97); }
+    .ks-btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .ks-btn-primary:hover { background: var(--accent-strong); }
+    .ks-btn-danger-ghost { background: transparent; color: #dc2626; }
+    .ks-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .ks-grid2 > * { min-width: 0; }
+    @media (max-width: 380px) { .ks-grid2 { grid-template-columns: minmax(0, 1fr); } }
+    .ks-set-status { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--muted); min-height: 18px; margin-top: 10px; overflow-wrap: anywhere; }
+    .ks-set-status.is-ok { color: var(--success); }
+    .ks-set-status.is-error { color: #dc2626; }
+    .ks-modal-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+    @media (max-width: 479px) { .ks-modal-actions .ks-btn { flex: 1; } .ks-modal-actions .ks-btn-danger-ghost { flex-basis: 100%; } }
+
+    /* ---------- Panduan & Log (di aplikasi utama) ---------- */
+    .ks-icon-btn { position: relative; }
+    .ks-log-badge {
+      position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px;
+      border-radius: 999px; background: #dc2626; color: #fff; font-size: 11px; font-weight: 700;
+      display: grid; place-items: center; border: 2px solid var(--bg);
+    }
+    .ks-guide-tabs { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px; margin: 14px -2px 0; scrollbar-width: none; }
+    .ks-guide-tabs::-webkit-scrollbar { display: none; }
+    .ks-guide-tab {
+      flex-shrink: 0; min-height: 44px; padding: 8px 16px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--muted); font-size: 13px; font-weight: 600; white-space: nowrap;
+    }
+    .ks-guide-tab:hover { color: var(--text); border-color: var(--muted); }
+    .ks-guide-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+    .ks-guide-body { font-size: 14px; color: var(--muted); line-height: 1.7; margin-top: 16px; }
+    .ks-guide-body h3 { font-size: 16px; font-weight: 700; color: var(--text); margin: 0 0 10px; }
+    .ks-guide-body ol { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+    .ks-guide-body a { color: var(--accent-strong); overflow-wrap: anywhere; font-weight: 600; }
+    .ks-guide-body code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; overflow-wrap: anywhere; }
+    .ks-code-block {
+      margin-top: 6px; display: block; overflow-x: auto;
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; color: var(--success); white-space: pre-wrap; overflow-wrap: anywhere;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;
+    }
+    .ks-kbd {
+      display: inline-block; padding: 1px 7px; border-radius: 6px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--text); font-weight: 600; font-size: 12px;
+    }
+    .ks-log-list { display: grid; gap: 10px; margin-top: 14px; min-height: 120px; }
+    .ks-log-item { background: var(--surface-2); border: 1px solid var(--border); border-left: 3px solid #dc2626; border-radius: 12px; padding: 12px 14px; }
+    .ks-log-item .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 5px; flex-wrap: wrap; }
+    .ks-log-src { font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #dc2626; }
+    .ks-log-time { font-size: 11px; color: var(--muted); }
+    .ks-log-msg { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+    .ks-log-item pre { margin: 8px 0 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 9px 10px; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .ks-log-empty { text-align: center; padding: 36px 16px; color: var(--muted); font-size: 14px; }
+    @media (max-width: 479px) { .ks-icon-btn { width: 38px; height: 38px; } }
+
+    /* ---------- Toast ---------- */
+    .ks-toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+      transform: translate(-50%, 12px);
+      z-index: 90;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      max-width: min(92vw, 420px);
+      background: #1c1917;
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, .14);
+      border-radius: 13px;
+      padding: 12px 15px;
+      font-size: 13px; font-weight: 600; line-height: 1.45;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, .28);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .25s ease, transform .25s ease;
+    }
+    .ks-toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .ks-toast-icon { color: #34d399; display: inline-flex; flex-shrink: 0; }
+    .ks-toast span:last-child { overflow-wrap: anywhere; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+      .ks-card:hover { transform: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===== Header shell ===== -->
+  <header class="ks-header">
+    <div class="ks-header-inner">
+      <button type="button" class="ks-brand" data-nav="menu" aria-label="Kreasi Studio — kembali ke menu utama">
+        <span class="ks-logo" aria-hidden="true">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+        </span>
+        <span class="ks-brand-text">
+          <span class="ks-brand-name">Kreasi Studio</span>
+          <span class="ks-version">v.1</span>
+        </span>
+      </button>
+
+      <nav class="ks-nav" aria-label="Navigasi Kreasi Studio">
+        <button type="button" class="ks-pill active" data-nav="menu" aria-current="page">
+          <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>Beranda</span>
+        </button>
+        <button type="button" class="ks-pill" data-nav="lirik">
+          <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          <span>Lirik Kreasi</span>
+        </button>
+        <button type="button" class="ks-pill" data-nav="narasi">
+          <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 11a7 7 0 0 1-7 7m0 0a7 7 0 0 1-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 0 1-3-3V5a3 3 0 0 1 6 0v6a3 3 0 0 1-3 3z"/></svg>
+          <span>Narasi Kreasi</span>
+        </button>
+        <button type="button" class="ks-pill" data-nav="visual">
+          <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4M8.5 7v10M13 4v16M17.5 7v10M21 10v4"/></svg>
+          <span>Visual Kreasi</span>
+        </button>
+      </nav>
+
+      <button type="button" class="ks-icon-btn" id="btnGuide" aria-label="Panduan API key dan instalasi Ollama" title="Panduan">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+      </button>
+      <button type="button" class="ks-icon-btn" id="btnLog" aria-label="Catatan log aplikasi" title="Log Aplikasi">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        <span class="ks-log-badge" id="logBadge" hidden>0</span>
+      </button>
+      <button type="button" class="ks-icon-btn" id="btnSettings" aria-label="Pengaturan AI" title="Pengaturan AI">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
+      </button>
+      <button type="button" class="ks-icon-btn" id="btnTheme" aria-label="Ganti mode gelap / terang" title="Ganti mode gelap / terang">
+        <svg class="ic icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        <svg class="ic icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M19.07 19.07l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ===== Tampilan awal: menu pemilihan studio ===== -->
+    <section id="viewHome" class="ks-home" aria-label="Menu Kreasi Studio">
+      <div class="ks-home-inner">
+        <div class="ks-hero">
+          <span class="ks-eyebrow">Kreasi Studio v.1 — by Budijoi</span>
+          <h1>Satu studio untuk<br><span class="hl">semua kreasi</span> musikmu.</h1>
+          <p>Pilih studio yang ingin kamu gunakan. Setiap studio berjalan langsung di browser — tanpa berpindah halaman, pekerjaanmu di satu studio tetap tersimpan saat kamu membuka studio lain.</p>
+          <div class="ks-stats">
+            <span class="ks-stat"><svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>3 Studio Mini</span>
+            <span class="ks-stat"><svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>Gemini AI &amp; Ollama Lokal</span>
+            <span class="ks-stat"><svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>100% di Browser</span>
+          </div>
+        </div>
+
+        <h2 class="ks-menu-title">Pilih Studio</h2>
+
+        <div class="ks-cards">
+          <button type="button" class="ks-card" data-nav="lirik" aria-label="Buka Lirik Kreasi">
+            <span class="ks-last-badge" data-last="lirik" hidden>Terakhir dibuka</span>
+            <span class="ks-card-icon" aria-hidden="true">
+              <svg class="ic-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            </span>
+            <span class="ks-card-sub">Studio Komposisi Musik</span>
+            <h2>Lirik Kreasi</h2>
+            <p>Ciptakan lirik &amp; struktur lagu lengkap dengan chord. Atur tipe musik, genre, mood, tempo, karakter vokal, dan bahasa lirik.</p>
+            <span class="ks-chips">
+              <span class="ks-chip">Gemini</span>
+              <span class="ks-chip">Ollama</span>
+            </span>
+            <span class="ks-card-cta">Buka Studio
+              <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </span>
+          </button>
+
+          <button type="button" class="ks-card" data-nav="narasi" aria-label="Buka Narasi Kreasi">
+            <span class="ks-last-badge" data-last="narasi" hidden>Terakhir dibuka</span>
+            <span class="ks-card-icon" aria-hidden="true">
+              <svg class="ic-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 11a7 7 0 0 1-7 7m0 0a7 7 0 0 1-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 0 1-3-3V5a3 3 0 0 1 6 0v6a3 3 0 0 1-3 3z"/></svg>
+            </span>
+            <span class="ks-card-sub">Prompt Narasi &amp; Musik Latar</span>
+            <h2>Narasi Kreasi</h2>
+            <p>Generator prompt narasi &amp; aransemen musik latar untuk Suno. Ceritakan idemu, studio menyusun narasinya lengkap dengan efek audio.</p>
+            <span class="ks-chips">
+              <span class="ks-chip">Gemini AI</span>
+              <span class="ks-chip">Ollama Lokal</span>
+              <span class="ks-chip">Prompt Suno</span>
+            </span>
+            <span class="ks-card-cta">Buka Studio
+              <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </span>
+          </button>
+
+          <button type="button" class="ks-card" data-nav="visual" aria-label="Buka Visual Kreasi">
+            <span class="ks-last-badge" data-last="visual" hidden>Terakhir dibuka</span>
+            <span class="ks-card-icon" aria-hidden="true">
+              <svg class="ic-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4M8.5 7v10M13 4v16M17.5 7v10M21 10v4"/></svg>
+            </span>
+            <span class="ks-card-sub">JoiVis Audio Visualizer Studio</span>
+            <h2>Visual Kreasi</h2>
+            <p>Ubah audio jadi video visualizer: teks, background, overlay, lirik karaoke (.LRC), dan SFX ambient — render ke MP4/WebM.</p>
+            <span class="ks-chips">
+              <span class="ks-chip">Canvas</span>
+              <span class="ks-chip">Karaoke LRC</span>
+              <span class="ks-chip">Render MP4</span>
+            </span>
+            <span class="ks-card-cta">Buka Studio
+              <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </span>
+          </button>
+        </div>
+
+        <div class="ks-donation">
+          <span class="ks-donation-icon" aria-hidden="true">
+            <svg class="ic-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+          </span>
+          <div class="ks-donation-text">
+            <strong>Dukung Kreasi Studio</strong>
+            <span>Kreasi Studio dapat digunakan secara gratis. Dukungan sekecil apa pun sangat berarti untuk pengembangan berikutnya. Terima kasih!</span>
+          </div>
+          <div class="ks-donation-actions">
+            <button type="button" class="ks-copy-btn" data-copy="088224553181" data-copy-label="Nomor DANA">
+              <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+              DANA <span class="mono">088224553181</span>
+            </button>
+            <button type="button" class="ks-copy-btn" data-copy="2027537451" data-copy-label="Nomor rekening BNI">
+              <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+              BNI <span class="mono">2027537451</span>
+            </button>
+          </div>
+        </div>
+
+        <footer class="ks-footer">
+          <strong>Kreasi Studio v.1</strong> - By Budijoi
+        </footer>
+      </div>
+    </section>
+
+    <!-- ===== Tampilan modul ===== -->
+    <section id="viewModule" class="ks-module-view" hidden aria-label="Studio yang sedang dibuka">
+      <div class="ks-loader" id="moduleLoader" hidden>
+        <div class="ks-spinner" aria-hidden="true"></div>
+        <strong>Memuat <span id="moduleLoaderName">studio</span>…</strong>
+        <span>Sebentar ya, menyiapkan kanvas kerjamu.</span>
+      </div>
+      <iframe class="module-frame" id="frame-lirik" data-src="lirik/index.html" title="Lirik Kreasi" hidden></iframe>
+      <iframe class="module-frame" id="frame-narasi" data-src="narasi/index.html" title="Narasi Kreasi" hidden></iframe>
+      <iframe class="module-frame" id="frame-visual" data-src="visual/index.html" title="Visual Kreasi" hidden></iframe>
+    </section>
+  </main>
+
+  <!-- ===== Modal Pengaturan AI (terpusat untuk semua studio) ===== -->
+  <div class="ks-modal" id="settingsModal" hidden>
+    <div class="ks-modal-card" role="dialog" aria-modal="true" aria-labelledby="ksSettingsTitle">
+      <div class="ks-modal-head">
+        <h2 id="ksSettingsTitle">Pengaturan AI</h2>
+        <button type="button" class="ks-icon-btn" id="btnCloseSettings" aria-label="Tutup pengaturan">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <p class="ks-modal-note">Satu pengaturan untuk semua studio. Setelah disimpan, Lirik Kreasi, Narasi Kreasi, dan Visual Kreasi langsung memakai API key, model, dan Ollama yang sama — tidak perlu diatur ulang di tiap studio.</p>
+
+      <section class="ks-set-section">
+        <h3>
+          <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+          Google Gemini
+        </h3>
+        <div class="ks-field">
+          <label for="setGeminiKey">Gemini API Key</label>
+          <div class="ks-input-row">
+            <input class="ks-input" id="setGeminiKey" type="password" placeholder="AIzaSy…" autocomplete="off" spellcheck="false">
+            <button type="button" class="ks-icon-btn" id="btnToggleGeminiKey" aria-label="Tampilkan API key">
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <p class="ks-hint">Dipakai Lirik Kreasi, Narasi Kreasi, dan deteksi lirik Visual Kreasi. Dapatkan di <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Google AI Studio</a>. Tersimpan aman di browser ini (localStorage).</p>
+        </div>
+        <div class="ks-field">
+          <label for="setGeminiModel">Model Gemini</label>
+          <div class="ks-input-row">
+            <select class="ks-input" id="setGeminiModel">
+              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite — Cepat &amp; ringan (direkomendasikan)</option>
+              <option value="gemini-4-hydrogen">gemini-4-hydrogen — Seimbang &amp; terbaru</option>
+              <option value="gemini-4-neon">gemini-4-neon — Kualitas tinggi</option>
+              <option value="gemini-3-flash-preview">gemini-3-flash-preview</option>
+              <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+              <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+            </select>
+            <button type="button" class="ks-btn" id="btnDetectGemini">Deteksi Model</button>
+          </div>
+          <p class="ks-hint">Visual Kreasi selalu memakai gemini-3.5-flash-lite khusus untuk deteksi lirik.</p>
+        </div>
+      </section>
+
+      <section class="ks-set-section">
+        <h3>
+          <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M15 2v2M15 20v2M9 2v2M9 20v2M2 15h2M2 9h2M20 15h2M20 9h2"/></svg>
+          Ollama (Lokal)
+        </h3>
+        <div class="ks-field">
+          <label for="setOllamaUrl">Ollama Endpoint URL</label>
+          <div class="ks-input-row">
+            <input class="ks-input" id="setOllamaUrl" type="text" value="http://localhost:11434" autocomplete="off" spellcheck="false">
+            <button type="button" class="ks-btn" id="btnDetectOllama">Deteksi Model</button>
+          </div>
+          <p class="ks-hint">Dipakai Lirik Kreasi &amp; Narasi Kreasi. Pastikan Ollama berjalan dengan CORS diizinkan (<code>OLLAMA_ORIGINS="*"</code>).</p>
+        </div>
+        <div class="ks-field" id="setOllamaModelSelectWrap" hidden>
+          <label for="setOllamaModelSelect">Model Ollama yang Terdeteksi</label>
+          <select class="ks-input" id="setOllamaModelSelect"></select>
+        </div>
+        <div class="ks-field">
+          <label for="setOllamaModel">Model Ollama</label>
+          <input class="ks-input" id="setOllamaModel" type="text" value="llama3" placeholder="llama3, mistral, gemma2" autocomplete="off" spellcheck="false">
+        </div>
+      </section>
+
+      <section class="ks-set-section">
+        <h3>
+          <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+          Mesin Aktif per Studio
+        </h3>
+        <div class="ks-grid2">
+          <div class="ks-field">
+            <label for="setEngineLirik">Lirik Kreasi</label>
+            <select class="ks-input" id="setEngineLirik">
+              <option value="gemini">Google Gemini</option>
+              <option value="ollama">Ollama (Lokal)</option>
+            </select>
+          </div>
+          <div class="ks-field">
+            <label for="setEngineNarasi">Narasi Kreasi</label>
+            <select class="ks-input" id="setEngineNarasi">
+              <option value="gemini">Google Gemini</option>
+              <option value="ollama">Ollama (Lokal)</option>
+            </select>
+          </div>
+        </div>
+        <p class="ks-hint">Visual Kreasi tidak memakai pilihan ini — deteksi liriknya selalu lewat Gemini.</p>
+      </section>
+
+      <section class="ks-set-section">
+        <h3>
+          <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v16M2 12h20"/></svg>
+          Tampilan (UI)
+        </h3>
+        <div class="ks-grid2">
+          <div class="ks-field">
+            <label for="setUiLang">Bahasa UI Lirik Kreasi</label>
+            <select class="ks-input" id="setUiLang">
+              <option value="id">Bahasa Indonesia</option>
+              <option value="en">English</option>
+            </select>
+            <p class="ks-hint">Mode gelap/terang diatur lewat tombol bulan di header utama.</p>
+          </div>
+          <div class="ks-field">
+            <label for="setVisualRatio">Rasio Visual Kreasi</label>
+            <select class="ks-input" id="setVisualRatio">
+              <option value="16:9">16:9 (Landscape)</option>
+              <option value="9:16">9:16 (TikTok/Reels)</option>
+              <option value="1:1">1:1 (Square)</option>
+            </select>
+          </div>
+        </div>
+        <div class="ks-field">
+          <label for="setVisualRes">Resolusi Render Visual Kreasi</label>
+          <select class="ks-input" id="setVisualRes">
+            <option value="720">720p (Cepat)</option>
+            <option value="1080">1080p (HD)</option>
+          </select>
+          <p class="ks-hint">Rasio &amp; resolusi langsung diterapkan ke pratinjau dan hasil render Visual Kreasi.</p>
+        </div>
+      </section>
+
+      <div class="ks-set-status" id="setStatus" role="status" aria-live="polite"></div>
+
+      <div class="ks-modal-actions">
+        <button type="button" class="ks-btn ks-btn-danger-ghost" id="btnResetSettings">Atur Ulang</button>
+        <button type="button" class="ks-btn" id="btnCancelSettings">Batal</button>
+        <button type="button" class="ks-btn ks-btn-primary" id="btnSaveSettings">Simpan Pengaturan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Modal Panduan (terpusat) ===== -->
+  <div class="ks-modal" id="guideModal" hidden>
+    <div class="ks-modal-card" role="dialog" aria-modal="true" aria-labelledby="ksGuideTitle" style="max-width:640px">
+      <div class="ks-modal-head">
+        <h2 id="ksGuideTitle">Panduan API Key &amp; Instalasi Ollama</h2>
+        <button type="button" class="ks-icon-btn" id="btnCloseGuide" aria-label="Tutup panduan">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="ks-guide-tabs" role="tablist" aria-label="Pilih panduan">
+        <button type="button" class="ks-guide-tab active" data-guide-tab="gemini" role="tab" aria-selected="true">Gemini API Key</button>
+        <button type="button" class="ks-guide-tab" data-guide-tab="windows" role="tab" aria-selected="false">Ollama Windows</button>
+        <button type="button" class="ks-guide-tab" data-guide-tab="linux" role="tab" aria-selected="false">Ollama Linux</button>
+        <button type="button" class="ks-guide-tab" data-guide-tab="macos" role="tab" aria-selected="false">Ollama macOS</button>
+        <button type="button" class="ks-guide-tab" data-guide-tab="android" role="tab" aria-selected="false">Ollama Android</button>
+      </div>
+
+      <div class="ks-guide-body">
+        <div class="ks-guide-content" id="ks-guide-gemini">
+          <h3>Cara Mendapatkan Google Gemini API Key (Gratis)</h3>
+          <ol>
+            <li>Buka situs <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Google AI Studio (aistudio.google.com)</a> dan login menggunakan akun Google Anda.</li>
+            <li>Klik tombol <span class="ks-kbd">Create API key</span>.</li>
+            <li>Pilih project Google Cloud yang ada atau buat project baru, lalu salin API Key yang muncul (diawali dengan <code>AIzaSy...</code>).</li>
+            <li>Buka <strong>Pengaturan</strong> di menu utama Kreasi Studio, tempelkan API Key tersebut, lalu klik <strong>Deteksi Model</strong> untuk memilih model Gemini yang tersedia.</li>
+          </ol>
+        </div>
+
+        <div class="ks-guide-content" id="ks-guide-windows" hidden>
+          <h3>Cara Install Ollama di Windows</h3>
+          <ol>
+            <li>Unduh installer resmi dari <a href="https://ollama.com/download/windows" target="_blank" rel="noopener">ollama.com/download/windows</a> dan jalankan file <code>OllamaSetup.exe</code>.</li>
+            <li>Buka <strong>Command Prompt (CMD)</strong> atau <strong>PowerShell</strong>, lalu unduh model AI (contoh: Llama 3):
+              <span class="ks-code-block">ollama run llama3</span>
+            </li>
+            <li>Agar browser dapat mengakses Ollama lokal, aktifkan CORS dengan menjalankan perintah ini di CMD sebelum membuka Ollama:
+              <span class="ks-code-block">set OLLAMA_ORIGINS=* &amp;&amp; ollama serve</span>
+            </li>
+          </ol>
+        </div>
+
+        <div class="ks-guide-content" id="ks-guide-linux" hidden>
+          <h3>Cara Install Ollama di Linux</h3>
+          <ol>
+            <li>Buka Terminal dan jalankan skrip instalasi resmi:
+              <span class="ks-code-block">curl -fsSL https://ollama.com/install.sh | sh</span>
+            </li>
+            <li>Unduh model yang diinginkan (misal <code>llama3</code> atau <code>gemma2</code>):
+              <span class="ks-code-block">ollama pull llama3</span>
+            </li>
+            <li>Jalankan server Ollama dengan mengizinkan CORS:
+              <span class="ks-code-block">OLLAMA_ORIGINS="*" ollama serve</span>
+            </li>
+          </ol>
+        </div>
+
+        <div class="ks-guide-content" id="ks-guide-macos" hidden>
+          <h3>Cara Install Ollama di macOS</h3>
+          <ol>
+            <li>Unduh aplikasi Ollama untuk macOS dari <a href="https://ollama.com/download/mac" target="_blank" rel="noopener">ollama.com/download/mac</a>, ekstrak, lalu pindahkan ke folder <strong>Applications</strong>.</li>
+            <li>Buka Terminal dan unduh model:
+              <span class="ks-code-block">ollama pull llama3</span>
+            </li>
+            <li>Untuk mengizinkan akses CORS dari browser, jalankan di Terminal lalu restart aplikasi Ollama:
+              <span class="ks-code-block">launchctl setenv OLLAMA_ORIGINS "*"</span>
+            </li>
+          </ol>
+        </div>
+
+        <div class="ks-guide-content" id="ks-guide-android" hidden>
+          <h3>Cara Install Ollama di Android (via Termux)</h3>
+          <ol>
+            <li>Install aplikasi <strong>Termux</strong> (disarankan versi terbaru dari F-Droid / GitHub, bukan Play Store).</li>
+            <li>Update paket dan install dependensi build di Termux:
+              <span class="ks-code-block">pkg update &amp;&amp; pkg upgrade -y &amp;&amp; pkg install git golang cmake -y</span>
+            </li>
+            <li>Clone dan compile Ollama (atau gunakan paket <code>ollama</code> jika tersedia di repo Termux):
+              <span class="ks-code-block">pkg install ollama -y</span>
+            </li>
+            <li>Jalankan server dengan CORS aktif dan unduh model ringan seperti <code>qwen2.5:0.5b</code> atau <code>llama3.2:1b</code>:
+              <span class="ks-code-block">OLLAMA_ORIGINS="*" ollama serve &amp;<br>ollama pull llama3.2:1b</span>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Modal Log (terpusat) ===== -->
+  <div class="ks-modal" id="logModal" hidden>
+    <div class="ks-modal-card" role="dialog" aria-modal="true" aria-labelledby="ksLogTitle">
+      <div class="ks-modal-head">
+        <div>
+          <h2 id="ksLogTitle">Log Aplikasi</h2>
+          <p class="ks-modal-note" style="margin:4px 0 0">Catatan error dari Kreasi Studio dan semua studio mini. Maksimal 100 entri terakhir, tersimpan di browser ini.</p>
+        </div>
+        <button type="button" class="ks-icon-btn" id="btnCloseLog" aria-label="Tutup log">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="ks-log-list" id="ksLogList"></div>
+      <div class="ks-modal-actions" style="justify-content:space-between">
+        <button type="button" class="ks-btn ks-btn-danger-ghost" id="btnClearLogs">Hapus Log</button>
+        <span style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="ks-btn" id="btnCopyLogs">Salin Semua</button>
+          <button type="button" class="ks-btn ks-btn-primary" id="btnCloseLog2">Tutup</button>
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <div class="ks-toast" id="ksToast" role="status" aria-live="polite">
+    <span class="ks-toast-icon" aria-hidden="true">
+      <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6.5 9.5 17 4 11.5"/></svg>
+    </span>
+    <span id="ksToastMsg">Berhasil disalin!</span>
+  </div>
+
+  <noscript>
+    <div style="position:fixed;inset:auto 0 0 0;padding:14px;text-align:center;background:#dc2626;color:#fff;font-size:14px;font-weight:600">
+      Kreasi Studio membutuhkan JavaScript. Aktifkan JavaScript di browser kamu untuk menggunakan studio ini.
+    </div>
+  </noscript>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var MODULES = {
+        lirik:  { name: 'Lirik Kreasi',  title: 'Lirik Kreasi — Kreasi Studio v.1' },
+        narasi: { name: 'Narasi Kreasi', title: 'Narasi Kreasi — Kreasi Studio v.1' },
+        visual: { name: 'Visual Kreasi', title: 'Visual Kreasi — Kreasi Studio v.1' }
+      };
+      var HOME_TITLE = 'Kreasi Studio v.1';
+
+      var viewHome = document.getElementById('viewHome');
+      var viewModule = document.getElementById('viewModule');
+      var loader = document.getElementById('moduleLoader');
+      var loaderName = document.getElementById('moduleLoaderName');
+      var pills = Array.prototype.slice.call(document.querySelectorAll('.ks-pill'));
+      var frames = {};
+      Object.keys(MODULES).forEach(function (key) {
+        frames[key] = document.getElementById('frame-' + key);
+      });
+
+      var current = null;          // key modul yang sedang tampil, null = beranda
+      var loaded = {};             // modul yang iframe-nya sudah pernah dimuat
+      var themeStale = {};         // modul yang perlu dimuat ulang setelah ganti tema
+
+      /* ---------- Toast ---------- */
+      var toast = document.getElementById('ksToast');
+      var toastMsg = document.getElementById('ksToastMsg');
+      var toastTimer = null;
+      function showToast(message) {
+        toastMsg.textContent = message;
+        toast.classList.add('show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { toast.classList.remove('show'); }, 2600);
+      }
+
+      /* ---------- Navigasi ---------- */
+      function setActivePill(key) {
+        pills.forEach(function (pill) {
+          var isActive = pill.getAttribute('data-nav') === key;
+          pill.classList.toggle('active', isActive);
+          if (isActive) { pill.setAttribute('aria-current', 'page'); }
+          else { pill.removeAttribute('aria-current'); }
+        });
+      }
+
+      function showLoader(key) {
+        loaderName.textContent = MODULES[key].name;
+        loader.hidden = false;
+      }
+      function hideLoader() { loader.hidden = true; }
+
+      function loadFrame(key) {
+        var frame = frames[key];
+        showLoader(key);
+        // src hanya diisi sekali; setelah tema diganti, muat ulang agar tema baru diterapkan modul.
+        frame.src = frame.getAttribute('data-src');
+      }
+
+      function showHome() {
+        current = null;
+        document.title = HOME_TITLE;
+        viewModule.hidden = true;
+        viewHome.hidden = false;
+        hideLoader();
+        setActivePill('menu');
+        viewHome.scrollTop = 0;
+      }
+
+      function showModule(key) {
+        if (!MODULES[key]) { showHome(); return; }
+        current = key;
+        document.title = MODULES[key].title;
+        viewHome.hidden = true;
+        viewModule.hidden = false;
+        setActivePill(key);
+
+        Object.keys(MODULES).forEach(function (k) {
+          frames[k].hidden = (k !== key);
+        });
+
+        var frame = frames[key];
+        if (!loaded[key] || !frame.getAttribute('src') || themeStale[key]) {
+          loadFrame(key);
+        } else {
+          hideLoader();
+        }
+
+        try { localStorage.setItem('ks_last', key); } catch (e) { /* abaikan */ }
+        refreshLastBadges();
+      }
+
+      function routeFromHash() {
+        var hash = (window.location.hash || '').replace('#', '');
+        if (hash === 'pengaturan') { showHome(); openSettings(); }
+        else if (MODULES[hash]) { showModule(hash); }
+        else { showHome(); }
+      }
+
+      // Semua tombol bernavigasi lewat hash agar tombol Back browser berfungsi.
+      document.querySelectorAll('[data-nav]').forEach(function (el) {
+        el.addEventListener('click', function () {
+          var target = el.getAttribute('data-nav');
+          var dest = (target === 'menu') ? 'menu' : target;
+          if (window.location.hash === '#' + dest) { routeFromHash(); }
+          else { window.location.hash = dest; }
+        });
+      });
+      window.addEventListener('hashchange', routeFromHash);
+
+      // Loader hilang begitu iframe modul selesai dimuat.
+      Object.keys(MODULES).forEach(function (key) {
+        frames[key].addEventListener('load', function () {
+          loaded[key] = true;
+          delete themeStale[key];
+          if (current === key) hideLoader();
+          if (key === 'visual') {
+            sendVisualSettings(lsGetKs('ks_visual_ratio', '16:9'), lsGetKs('ks_visual_res', '720'));
+          }
+        });
+      });
+
+      /* ---------- Lencana "Terakhir dibuka" ---------- */
+      function refreshLastBadges() {
+        var last = null;
+        try { last = localStorage.getItem('ks_last'); } catch (e) { /* abaikan */ }
+        document.querySelectorAll('[data-last]').forEach(function (badge) {
+          badge.hidden = badge.getAttribute('data-last') !== last;
+        });
+      }
+      refreshLastBadges();
+
+      /* ---------- Tema (tersinkron ke ketiga modul) ---------- */
+      var btnTheme = document.getElementById('btnTheme');
+      function currentTheme() {
+        return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+      }
+      function syncThemeToModules(theme) {
+        try {
+          localStorage.setItem('LK_THEME', theme);
+          localStorage.setItem('LAGU_KREATOR_DARK', theme === 'dark' ? 'true' : 'false');
+          localStorage.setItem('nk_theme', theme);
+          localStorage.setItem('joivis_theme', theme);
+        } catch (e) { /* localStorage tidak tersedia */ }
+        // Modul yang sudah terlanjur dimuat ditandai basi; dimuat ulang saat dibuka berikutnya.
+        Object.keys(loaded).forEach(function (key) {
+          if (loaded[key]) themeStale[key] = true;
+        });
+      }
+      btnTheme.addEventListener('click', function () {
+        var next = currentTheme() === 'dark' ? 'light' : 'dark';
+        document.documentElement.classList.toggle('dark', next === 'dark');
+        try { localStorage.setItem('ks_theme', next); } catch (e) { /* abaikan */ }
+        syncThemeToModules(next);
+        if (current && loaded[current]) {
+          loadFrame(current); // terapkan tema ke modul yang sedang tampil
+        }
+        showToast(next === 'dark' ? 'Mode gelap aktif' : 'Mode terang aktif');
+      });
+
+      /* ---------- Pengaturan AI terpusat (satu pintu untuk semua studio) ---------- */
+      // Kunci storage yang ditulis panel ini adalah kunci asli masing-masing modul,
+      // dibaca modul saat dimuat. Menyimpan di sini = menyelaraskan ketiga modul.
+      var settingsModalEl = document.getElementById('settingsModal');
+      var setStatusEl = document.getElementById('setStatus');
+      var DEFAULT_GEMINI_MODEL_KS = 'gemini-3.5-flash-lite';
+
+      function lsGetKs(key, fallback) {
+        try {
+          var v = localStorage.getItem(key);
+          return (v === null || v === undefined || v === '') ? fallback : v;
+        } catch (e) { return fallback; }
+      }
+      function lsSetKs(key, value) {
+        try { localStorage.setItem(key, value); } catch (e) { /* abaikan */ }
+      }
+      function setSettingsStatus(message, kind) {
+        setStatusEl.textContent = message || '';
+        setStatusEl.className = 'ks-set-status' + (kind ? ' is-' + kind : '');
+      }
+      function ensureKsOption(select, value, label) {
+        if (!select || !value) return;
+        for (var i = 0; i < select.options.length; i++) {
+          if (select.options[i].value === value) return;
+        }
+        var opt = document.createElement('option');
+        opt.value = value;
+        opt.textContent = label || value;
+        select.appendChild(opt);
+      }
+      function markLoadedModulesStale() {
+        Object.keys(loaded).forEach(function (key) {
+          if (loaded[key]) themeStale[key] = true; // dimuat ulang saat dibuka berikutnya
+        });
+      }
+      function reloadCurrentIfLoaded() {
+        if (current && loaded[current]) loadFrame(current);
+      }
+
+      function fillSettingsForm() {
+        var geminiKey = lsGetKs('nk_gemini_key', '') || lsGetKs('GEMINI_CUSTOM_API_KEY', '') || lsGetKs('joivis_gemini_key', '');
+        var geminiModel = lsGetKs('nk_gemini_model', '') || lsGetKs('LK_GEMINI_MODEL', '') || DEFAULT_GEMINI_MODEL_KS;
+        var ollamaModel = lsGetKs('nk_ollama_model', '') || lsGetKs('LK_OLLAMA_MODEL', '') || 'llama3';
+        var engineLirik = lsGetKs('LK_AI_ENGINE', 'gemini');
+        var engineNarasi = lsGetKs('nk_provider', 'gemini');
+
+        document.getElementById('setGeminiKey').value = geminiKey;
+        document.getElementById('setGeminiKey').type = 'password';
+        var geminiSelect = document.getElementById('setGeminiModel');
+        ensureKsOption(geminiSelect, geminiModel);
+        geminiSelect.value = geminiModel;
+
+        document.getElementById('setOllamaUrl').value = lsGetKs('nk_ollama_url', '') || lsGetKs('LK_OLLAMA_URL', '') || 'http://localhost:11434';
+        document.getElementById('setOllamaModel').value = ollamaModel;
+
+        document.getElementById('setEngineLirik').value =
+          (engineLirik === 'ollama') ? 'ollama' : 'gemini';
+        document.getElementById('setEngineNarasi').value = (engineNarasi === 'ollama') ? 'ollama' : 'gemini';
+
+        document.getElementById('setUiLang').value = (lsGetKs('LK_UI_LANG', 'id') === 'en') ? 'en' : 'id';
+        var ratioSelect = document.getElementById('setVisualRatio');
+        ensureKsOption(ratioSelect, lsGetKs('ks_visual_ratio', '16:9'));
+        ratioSelect.value = lsGetKs('ks_visual_ratio', '16:9');
+        var resSelect = document.getElementById('setVisualRes');
+        ensureKsOption(resSelect, lsGetKs('ks_visual_res', '720'));
+        resSelect.value = lsGetKs('ks_visual_res', '720');
+        setSettingsStatus('', '');
+      }
+
+      function openSettings() {
+        fillSettingsForm();
+        settingsModalEl.hidden = false;
+      }
+      function closeSettings() { settingsModalEl.hidden = true; }
+
+      document.getElementById('btnSettings').addEventListener('click', openSettings);
+      document.getElementById('btnCloseSettings').addEventListener('click', closeSettings);
+      document.getElementById('btnCancelSettings').addEventListener('click', closeSettings);
+      settingsModalEl.addEventListener('click', function (e) {
+        if (e.target === settingsModalEl) closeSettings();
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !settingsModalEl.hidden) closeSettings();
+      });
+      // Modul di dalam iframe meminta panel ini dibuka (mis. API key belum diisi saat Generate).
+      window.addEventListener('message', function (e) {
+        if (e.data === 'ks:open-settings') openSettings();
+      });
+
+      function wireEyeToggle(inputId, btnId) {
+        var input = document.getElementById(inputId);
+        document.getElementById(btnId).addEventListener('click', function () {
+          var show = input.type === 'password';
+          input.type = show ? 'text' : 'password';
+          this.setAttribute('aria-label', show ? 'Sembunyikan API key' : 'Tampilkan API key');
+        });
+      }
+      wireEyeToggle('setGeminiKey', 'btnToggleGeminiKey');
+
+      document.getElementById('btnDetectGemini').addEventListener('click', async function () {
+        var apiKey = document.getElementById('setGeminiKey').value.trim();
+        if (!apiKey) { setSettingsStatus('Masukkan Gemini API Key terlebih dahulu.', 'error'); return; }
+        setSettingsStatus('Mendeteksi model Gemini…', '');
+        try {
+          var res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(apiKey));
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          var data = await res.json();
+          var models = (data.models || []).filter(function (m) {
+            return m.supportedGenerationMethods && m.supportedGenerationMethods.indexOf('generateContent') !== -1;
+          });
+          if (!models.length) throw new Error('Tidak ada model ditemukan.');
+          var select = document.getElementById('setGeminiModel');
+          var currentVal = select.value;
+          select.innerHTML = '';
+          models.forEach(function (m) {
+            var name = String(m.name || '').replace('models/', '');
+            if (!name) return;
+            var opt = document.createElement('option');
+            opt.value = name;
+            opt.textContent = m.displayName ? (name + ' (' + m.displayName + ')') : name;
+            select.appendChild(opt);
+          });
+          if (currentVal) ensureKsOption(select, currentVal);
+          select.value = currentVal;
+          setSettingsStatus(models.length + ' model Gemini berhasil dideteksi.', 'ok');
+        } catch (err) {
+          setSettingsStatus('Gagal mendeteksi model Gemini. Periksa API Key kamu. (' + (err.message || err) + ')', 'error');
+        }
+      });
+
+      document.getElementById('setOllamaModelSelect').addEventListener('change', function () {
+        document.getElementById('setOllamaModel').value = this.value;
+      });
+      document.getElementById('btnDetectOllama').addEventListener('click', async function () {
+        var baseUrl = (document.getElementById('setOllamaUrl').value.trim() || 'http://localhost:11434').replace(/\/+$/, '');
+        setSettingsStatus('Menghubungi Ollama di ' + baseUrl + '…', '');
+        var controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+        var timer = controller ? setTimeout(function () { controller.abort(); }, 6000) : null;
+        try {
+          var res = await fetch(baseUrl + '/api/tags', controller ? { method: 'GET', signal: controller.signal } : { method: 'GET' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          var data = await res.json();
+          var models = (Array.isArray(data.models) ? data.models : []).filter(function (m) { return m && m.name; });
+          var wrap = document.getElementById('setOllamaModelSelectWrap');
+          var select = document.getElementById('setOllamaModelSelect');
+          var input = document.getElementById('setOllamaModel');
+          if (models.length > 0) {
+            select.innerHTML = '';
+            models.forEach(function (m) {
+              var opt = document.createElement('option');
+              opt.value = m.name;
+              opt.textContent = m.name;
+              select.appendChild(opt);
+            });
+            wrap.hidden = false;
+            if (input.value && models.some(function (m) { return m.name === input.value; })) {
+              select.value = input.value;
+            } else {
+              input.value = models[0].name;
+              select.value = models[0].name;
+            }
+            setSettingsStatus('Terhubung! ' + models.length + ' model Ollama ditemukan.', 'ok');
+          } else {
+            wrap.hidden = true;
+            setSettingsStatus('Terhubung ke Ollama, namun belum ada model terpasang.', 'error');
+          }
+        } catch (err) {
+          setSettingsStatus('Gagal terhubung ke Ollama. Pastikan Ollama berjalan dan CORS aktif (OLLAMA_ORIGINS="*").', 'error');
+        } finally {
+          if (timer) clearTimeout(timer);
+        }
+      });
+
+      function writeAllSettings(values) {
+        // Lirik Kreasi
+        lsSetKs('GEMINI_CUSTOM_API_KEY', values.geminiKey);
+        lsSetKs('LK_GEMINI_MODEL', values.geminiModel);
+        lsSetKs('LK_OLLAMA_URL', values.ollamaUrl);
+        lsSetKs('LK_OLLAMA_MODEL', values.ollamaModel);
+        lsSetKs('LK_AI_ENGINE', values.engineLirik);
+        // Narasi Kreasi
+        lsSetKs('nk_gemini_key', values.geminiKey);
+        lsSetKs('nk_gemini_model', values.geminiModel);
+        lsSetKs('nk_ollama_url', values.ollamaUrl);
+        lsSetKs('nk_ollama_model', values.ollamaModel);
+        lsSetKs('nk_provider', values.engineNarasi);
+        // Visual Kreasi (deteksi lirik)
+        lsSetKs('joivis_gemini_key', values.geminiKey);
+        // Tampilan (UI)
+        lsSetKs('LK_UI_LANG', values.uiLang);
+        lsSetKs('ks_visual_ratio', values.visualRatio);
+        lsSetKs('ks_visual_res', values.visualRes);
+      }
+      function readSettingsForm() {
+        return {
+          geminiKey: document.getElementById('setGeminiKey').value.trim(),
+          geminiModel: document.getElementById('setGeminiModel').value || DEFAULT_GEMINI_MODEL_KS,
+          ollamaUrl: (document.getElementById('setOllamaUrl').value.trim() || 'http://localhost:11434').replace(/\/+$/, ''),
+          ollamaModel: document.getElementById('setOllamaModel').value.trim() || 'llama3',
+          engineLirik: document.getElementById('setEngineLirik').value,
+          engineNarasi: document.getElementById('setEngineNarasi').value,
+          uiLang: document.getElementById('setUiLang').value,
+          visualRatio: document.getElementById('setVisualRatio').value,
+          visualRes: document.getElementById('setVisualRes').value
+        };
+      }
+
+      document.getElementById('btnSaveSettings').addEventListener('click', function () {
+        var vals = readSettingsForm();
+        writeAllSettings(vals);
+        markLoadedModulesStale();
+        closeSettings();
+        sendVisualSettings(vals.visualRatio, vals.visualRes);
+        reloadCurrentIfLoaded(); // modul yang sedang tampil langsung memakai pengaturan baru
+        showToast('Pengaturan AI tersimpan untuk semua studio.');
+      });
+      document.getElementById('btnResetSettings').addEventListener('click', function () {
+        writeAllSettings({
+          geminiKey: '', geminiModel: DEFAULT_GEMINI_MODEL_KS,
+          ollamaUrl: 'http://localhost:11434', ollamaModel: 'llama3',
+          engineLirik: 'gemini', engineNarasi: 'gemini',
+          uiLang: 'id', visualRatio: '16:9', visualRes: '720'
+        });
+        fillSettingsForm();
+        markLoadedModulesStale();
+        sendVisualSettings('16:9', '720');
+        reloadCurrentIfLoaded();
+        setSettingsStatus('Pengaturan direset ke default.', 'ok');
+        showToast('Pengaturan AI direset ke default.');
+      });
+
+      /* ---------- Rasio/resolusi Visual via pesan ke iframe ---------- */
+      function sendVisualSettings(ratio, res) {
+        try {
+          var vf = frames.visual;
+          if (vf && vf.contentWindow) {
+            vf.contentWindow.postMessage({ type: 'ks:visual-settings', ratio: ratio, res: res }, '*');
+          }
+        } catch (e) { /* iframe belum siap / origin berbeda: diterapkan saat Visual dimuat */ }
+      }
+
+      /* ---------- Panduan (terpusat di aplikasi utama) ---------- */
+      var guideModalEl = document.getElementById('guideModal');
+      function openGuide() { guideModalEl.hidden = false; }
+      function closeGuide() { guideModalEl.hidden = true; }
+      function switchGuideTab(tabId) {
+        document.querySelectorAll('.ks-guide-tab').forEach(function (btn) {
+          var isActive = btn.getAttribute('data-guide-tab') === tabId;
+          btn.classList.toggle('active', isActive);
+          btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        });
+        document.querySelectorAll('.ks-guide-content').forEach(function (el) {
+          el.hidden = el.id !== 'ks-guide-' + tabId;
+        });
+      }
+      document.getElementById('btnGuide').addEventListener('click', openGuide);
+      document.getElementById('btnCloseGuide').addEventListener('click', closeGuide);
+      guideModalEl.addEventListener('click', function (e) {
+        if (e.target === guideModalEl) closeGuide();
+      });
+      document.querySelectorAll('.ks-guide-tab').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          switchGuideTab(btn.getAttribute('data-guide-tab'));
+        });
+      });
+
+      /* ---------- Log terpusat (dari shell + semua modul via pesan) ---------- */
+      var logModalEl = document.getElementById('logModal');
+      var logListEl = document.getElementById('ksLogList');
+      var logBadgeEl = document.getElementById('logBadge');
+      var ksLogs = [];
+      try {
+        var parsedLogs = JSON.parse(localStorage.getItem('ks_logs') || '[]');
+        if (Array.isArray(parsedLogs)) ksLogs = parsedLogs;
+      } catch (e) { ksLogs = []; }
+
+      function persistKsLogs() {
+        try { localStorage.setItem('ks_logs', JSON.stringify(ksLogs.slice(0, 100))); } catch (e) { /* abaikan */ }
+      }
+      function updateLogBadge() {
+        var count = ksLogs.length;
+        logBadgeEl.textContent = count > 99 ? '99+' : String(count);
+        logBadgeEl.hidden = count === 0;
+      }
+      function renderKsLogs() {
+        logListEl.innerHTML = '';
+        if (ksLogs.length === 0) {
+          var empty = document.createElement('div');
+          empty.className = 'ks-log-empty';
+          empty.textContent = 'Belum ada log. Error dari studio akan tercatat di sini.';
+          logListEl.appendChild(empty);
+          return;
+        }
+        ksLogs.forEach(function (item) {
+          var box = document.createElement('div');
+          box.className = 'ks-log-item';
+          var row = document.createElement('div');
+          row.className = 'row';
+          var src = document.createElement('span');
+          src.className = 'ks-log-src';
+          src.textContent = item.source || 'Kreasi Studio';
+          var time = document.createElement('span');
+          time.className = 'ks-log-time';
+          time.textContent = item.time || '';
+          row.appendChild(src);
+          row.appendChild(time);
+          var msg = document.createElement('p');
+          msg.className = 'ks-log-msg';
+          msg.style.margin = '0';
+          msg.textContent = item.message || '';
+          box.appendChild(row);
+          box.appendChild(msg);
+          if (item.detail) {
+            var pre = document.createElement('pre');
+            pre.textContent = item.detail;
+            box.appendChild(pre);
+          }
+          logListEl.appendChild(box);
+        });
+      }
+      function pushKsLog(entry) {
+        if (!entry || !entry.message) return;
+        ksLogs.unshift({
+          time: new Date().toLocaleString('id-ID'),
+          source: String(entry.source || 'Kreasi Studio'),
+          message: String(entry.message || ''),
+          detail: entry.detail ? String(entry.detail) : ''
+        });
+        ksLogs = ksLogs.slice(0, 100);
+        persistKsLogs();
+        updateLogBadge();
+        if (!logModalEl.hidden) renderKsLogs();
+      }
+      function openLog() { renderKsLogs(); logModalEl.hidden = false; }
+      function closeLog() { logModalEl.hidden = true; }
+
+      document.getElementById('btnLog').addEventListener('click', openLog);
+      document.getElementById('btnCloseLog').addEventListener('click', closeLog);
+      document.getElementById('btnCloseLog2').addEventListener('click', closeLog);
+      logModalEl.addEventListener('click', function (e) {
+        if (e.target === logModalEl) closeLog();
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        if (!guideModalEl.hidden) closeGuide();
+        if (!logModalEl.hidden) closeLog();
+      });
+      document.getElementById('btnClearLogs').addEventListener('click', function () {
+        ksLogs = [];
+        persistKsLogs();
+        updateLogBadge();
+        renderKsLogs();
+        showToast('Log dihapus.');
+      });
+      document.getElementById('btnCopyLogs').addEventListener('click', async function () {
+        if (ksLogs.length === 0) { showToast('Belum ada log untuk disalin.'); return; }
+        var text = ksLogs.map(function (l) {
+          return '[' + l.time + '] [' + l.source + '] ' + l.message + (l.detail ? '\nDetail: ' + l.detail : '');
+        }).join('\n');
+        var copied = false;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try { await navigator.clipboard.writeText(text); copied = true; } catch (e) { /* lanjut fallback */ }
+        }
+        if (!copied) {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try { copied = document.execCommand('copy'); } catch (e) { copied = false; }
+          document.body.removeChild(ta);
+        }
+        showToast(copied ? 'Semua log berhasil disalin.' : 'Gagal menyalin log.');
+      });
+      // Error dari modul di dalam iframe diteruskan ke sini (postMessage 'ks:log').
+      window.addEventListener('message', function (e) {
+        if (e.data && typeof e.data === 'object' && e.data.type === 'ks:log') {
+          pushKsLog(e.data);
+        }
+      });
+      window.addEventListener('error', function (e) {
+        if (e && e.message) {
+          pushKsLog({ source: 'Kreasi Studio', message: e.message, detail: (e.filename || '') + ':' + (e.lineno || '') });
+        }
+      });
+      window.addEventListener('unhandledrejection', function (e) {
+        var reason = e && e.reason;
+        pushKsLog({ source: 'Kreasi Studio', message: (reason && reason.message) || String(reason || 'Unhandled Rejection') });
+      });
+      updateLogBadge();
+
+      /* ---------- Salin nomor donasi ---------- */
+      function copyText(text, label) {
+        function done() { showToast(label + ' berhasil disalin: ' + text); }
+        function fallback() {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            if (document.execCommand('copy')) done();
+            else showToast('Gagal menyalin — catat manual: ' + text);
+          } catch (e) { showToast('Gagal menyalin — catat manual: ' + text); }
+          document.body.removeChild(ta);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done, fallback);
+        } else { fallback(); }
+      }
+      document.querySelectorAll('[data-copy]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          copyText(btn.getAttribute('data-copy'), btn.getAttribute('data-copy-label') || 'Teks');
+        });
+      });
+
+      // Tampilan awal selalu menu (atau modul dari tautan #lirik/#narasi/#visual).
+      routeFromHash();
+    })();
+  </script>
+</body>
+</html>

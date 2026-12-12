@@ -1,0 +1,2278 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="LirikKreasi — studio komposisi musik AI. Hasil kreasi dibatasi maksimal 3.000 karakter.">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121110">
+  <title>LirikKreasi — Studio Komposisi Musik</title>
+  <script>
+    // Terapkan tema sebelum render pertama agar tidak berkedip (FOUC).
+    try {
+      var savedTheme = localStorage.getItem('LK_THEME');
+      if (savedTheme === null && localStorage.getItem('LAGU_KREATOR_DARK') !== null) {
+        savedTheme = localStorage.getItem('LAGU_KREATOR_DARK') === 'true' ? 'dark' : 'light';
+      }
+      if (savedTheme === 'dark' || (savedTheme === null && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+      }
+    } catch (e) { /* localStorage tidak tersedia: pakai tema terang */ }
+  </script>
+  <style>
+    :root {
+      --bg: #f6f6f4;
+      --surface: #ffffff;
+      --surface-2: #f3f1ec;
+      --border: #e4e1da;
+      --text: #1c1917;
+      --muted: #6f6a63;
+      --accent: #ea580c;
+      --accent-strong: #c2410c;
+      --accent-text: #c2410c;
+      --accent-soft: #fff2e8;
+      --danger: #dc2626;
+      --success: #059669;
+      --radius: 14px;
+      --shadow: 0 1px 2px rgba(28, 25, 23, .05);
+    }
+    html.dark {
+      --bg: #121110;
+      --surface: #1e1d1b;
+      --surface-2: #282623;
+      --border: #37342f;
+      --text: #f5f3f0;
+      --muted: #a8a29e;
+      --accent: #ea580c;
+      --accent-strong: #f97316;
+      --accent-text: #fdba74;
+      --accent-soft: #38220f;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .35);
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body.modal-open { overflow: hidden; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    ::selection { background: var(--accent); color: #fff; }
+    svg.icon { width: 20px; height: 20px; flex-shrink: 0; }
+    svg.icon-sm { width: 16px; height: 16px; }
+
+    /* ---------- Header ---------- */
+    .app-header {
+      position: sticky; top: 0; z-index: 60;
+      background: color-mix(in srgb, var(--bg) 85%, transparent);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding-top: env(safe-area-inset-top);
+    }
+    .header-inner {
+      max-width: 1120px; margin: 0 auto; padding: 0 16px; min-height: 60px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px; border: 0; background: none;
+      padding: 6px 0; font-size: 17px; font-weight: 800; letter-spacing: -.02em; color: var(--text);
+      text-align: left; min-height: 44px;
+    }
+    .brand-logo {
+      width: 36px; height: 36px; border-radius: 10px; background: var(--accent); color: #fff;
+      display: grid; place-items: center; flex-shrink: 0;
+    }
+    .top-nav { display: flex; gap: 4px; margin-left: auto; background: var(--surface-2); border: 1px solid var(--border); padding: 4px; border-radius: 12px; }
+    .nav-btn {
+      position: relative; display: inline-flex; align-items: center; gap: 7px;
+      min-height: 40px; padding: 8px 14px; border: 0; border-radius: 9px; background: transparent;
+      font-size: 14px; font-weight: 600; color: var(--muted); white-space: nowrap;
+    }
+    .nav-btn.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+    .nav-btn.active svg { color: var(--accent); }
+    .nav-btn-icon { padding-inline: 12px; }
+    .header-actions { display: flex; gap: 8px; margin-left: auto; }
+    main > .top-nav { margin: 0 0 16px auto; width: fit-content; max-width: 100%; }
+    .top-nav + .header-actions { margin-left: 0; }
+    .icon-btn {
+      position: relative; width: 42px; height: 42px; border-radius: 11px; display: grid; place-items: center;
+      background: var(--surface); border: 1px solid var(--border); color: var(--text);
+    }
+    .icon-btn:active { transform: scale(.96); }
+    .badge-count {
+      position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px;
+      border-radius: 999px; background: var(--danger); color: #fff; font-size: 11px; font-weight: 700;
+      display: grid; place-items: center; border: 2px solid var(--bg);
+    }
+    .badge-count.soft { background: var(--accent); }
+    .settings-dot {
+      position: absolute; right: 7px; bottom: 7px; width: 10px; height: 10px; border-radius: 50%;
+      background: #a8a29e; border: 2px solid var(--surface);
+    }
+    .settings-dot.on { background: #10b981; }
+    /* Switcher bahasa aplikasi: ikon bendera saja, tanpa teks */
+    .lang-switcher {
+      display: flex; align-items: center; gap: 3px; height: 42px; flex-shrink: 0;
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 11px; padding: 3px;
+    }
+    .lang-btn {
+      width: 36px; height: 34px; border: 0; border-radius: 8px; background: transparent;
+      display: grid; place-items: center; padding: 0; opacity: .45;
+      transition: opacity .15s ease, background .15s ease;
+    }
+    .lang-btn:hover { opacity: .8; }
+    .lang-btn:active { transform: scale(.94); }
+    .lang-btn.active {
+      background: var(--surface); opacity: 1; box-shadow: var(--shadow);
+      outline: 1px solid var(--border);
+    }
+    .flag-icon { width: 23px; height: 17px; border-radius: 3px; display: block; flex-shrink: 0; }
+    @media (max-width: 719px) {
+      .header-inner { padding: 0 10px; gap: 8px; }
+      .brand { font-size: 15px; gap: 8px; min-width: 0; }
+      .brand-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .brand-logo { width: 32px; height: 32px; border-radius: 9px; }
+      .header-actions { gap: 6px; }
+      .icon-btn { width: 38px; height: 38px; }
+      .lang-switcher { height: 38px; }
+      .lang-btn { width: 31px; height: 30px; }
+    }
+    @media (max-width: 399px) {
+      .brand-text { display: none; }
+    }
+    html.dark .icon-sun { display: block; }
+    html.dark .icon-moon { display: none; }
+    .icon-sun { display: none; }
+    .icon-moon { display: block; }
+
+    /* ---------- Layout & panel ---------- */
+    main { max-width: 1120px; margin: 0 auto; padding: 16px; }
+    .panel {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+      padding: 20px; box-shadow: var(--shadow); min-width: 0;
+    }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+    .panel-head h2 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -.01em; display: flex; align-items: center; gap: 8px; }
+    .panel-head h2 svg { color: var(--accent); }
+    .studio-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+    .studio-layout > *, .grid-2 > *, .choice-grid > *, .meta-grid > *, .history-grid > *, .models-grid > * { min-width: 0; }
+    @media (min-width: 960px) {
+      main { padding: 24px; }
+      .studio-layout { grid-template-columns: 384px minmax(0, 1fr); gap: 20px; }
+      .form-panel { position: sticky; top: 84px; }
+      .panel { padding: 24px; }
+    }
+
+    /* ---------- Form ---------- */
+    .field { margin-bottom: 16px; }
+    .label, legend.label {
+      display: block; font-size: 13px; font-weight: 700; margin: 0 0 8px; padding: 0;
+    }
+    .label .optional { font-weight: 500; color: var(--muted); }
+    .req { color: var(--danger); }
+    fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 380px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .choice { padding: 11px; }
+      .choice-title, .choice-desc { overflow-wrap: anywhere; }
+      .choice-title { font-size: 13px; }
+    }
+    .is-disabled { opacity: .45; pointer-events: none; }
+
+    .input, select.input, textarea.input {
+      width: 100%; min-height: 48px; padding: 12px 14px; border-radius: var(--radius);
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      font-size: 16px; /* 16px mencegah zoom otomatis iOS saat fokus */
+    }
+    textarea.input { resize: vertical; min-height: 84px; line-height: 1.55; }
+    select.input { appearance: none; -webkit-appearance: none; padding-right: 40px; }
+    .input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+    .select-wrap { position: relative; }
+    .select-wrap svg { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+    @media (min-width: 720px) { .input, select.input, textarea.input { font-size: 14px; } }
+    .hint-row { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .hint-row .over { color: var(--danger); font-weight: 700; }
+
+    .choice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .choice {
+      position: relative; display: flex; gap: 10px; align-items: flex-start; padding: 13px;
+      border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2);
+      cursor: pointer; min-height: 56px;
+    }
+    .choice input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .choice:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+    .choice:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .radio-dot {
+      width: 19px; height: 19px; margin-top: 1px; border-radius: 50%; flex-shrink: 0;
+      border: 2px solid var(--border); background: var(--surface);
+    }
+    .choice:has(input:checked) .radio-dot { border-color: var(--accent); background: var(--accent); box-shadow: inset 0 0 0 4px var(--surface); }
+    .choice-title { display: block; font-size: 14px; font-weight: 700; }
+    .choice-desc { display: block; font-size: 12px; color: var(--muted); margin-top: 1px; }
+
+    .pill-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .pill { position: relative; }
+    .pill input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .pill span {
+      display: inline-flex; align-items: center; min-height: 42px; padding: 9px 16px;
+      border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2);
+      font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .pill:has(input:checked) span { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .pill:has(input:focus-visible) span { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .lang-label { font-size: 13px; font-weight: 600; color: var(--muted); }
+
+    /* ---------- Buttons ---------- */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 44px; padding: 10px 16px; border-radius: 12px; border: 1px solid transparent;
+      font-size: 14px; font-weight: 700; text-decoration: none; background: var(--surface-2); color: var(--text);
+    }
+    .btn:active { transform: scale(.99); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; width: 100%; min-height: 52px; font-size: 16px; border-radius: var(--radius); box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 35%, transparent); }
+    .btn-primary:hover { background: var(--accent-strong); }
+
+    /* Tombol generate: FAB ikon saja, melayang di kanan bawah */
+    #btnGenerate {
+      position: fixed;
+      right: calc(16px + env(safe-area-inset-right, 0px));
+      bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+      z-index: 55;
+      width: 60px; height: 60px; min-height: 60px;
+      padding: 0; border-radius: 50%;
+      box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 45%, transparent), 0 2px 6px rgba(0, 0, 0, .25);
+    }
+    #btnGenerate svg { width: 26px; height: 26px; }
+    #btnGenerate:active { transform: scale(.94); }
+    #btnGenerate:disabled { opacity: .65; animation: pulse 1.2s ease-in-out infinite; }
+    #btnGenerateLabel {
+      position: absolute; width: 1px; height: 1px; overflow: hidden;
+      clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+    }
+    @media (min-width: 860px) {
+      #btnGenerate { right: 24px; bottom: 24px; }
+    }
+    .btn-ghost { background: var(--surface); border-color: var(--border); }
+    .btn-soft { background: var(--accent-soft); color: var(--accent-text); border-color: transparent; }
+    .btn-danger-ghost { background: transparent; color: var(--danger); border-color: var(--border); }
+    .btn-sm { min-height: 40px; padding: 8px 12px; font-size: 13px; }
+    .engine-badge { display: flex; align-items: center; justify-content: center; gap: 7px; margin-top: 12px; font-size: 12px; color: var(--muted); text-align: center; flex-wrap: wrap; }
+    .engine-badge svg { color: var(--accent); }
+
+    /* ---------- Output ---------- */
+    .empty-state, .loading-state {
+      min-height: 420px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 32px 20px; gap: 6px;
+    }
+    .empty-state { border: 1.5px dashed var(--border); }
+    .empty-icon {
+      width: 60px; height: 60px; border-radius: 18px; background: var(--surface-2); border: 1px solid var(--border);
+      display: grid; place-items: center; color: var(--muted); margin-bottom: 8px;
+    }
+    .empty-state h3, .loading-state h3 { margin: 0; font-size: 17px; font-weight: 800; }
+    .empty-state p, .loading-state p { margin: 0; font-size: 14px; color: var(--muted); max-width: 380px; }
+    .spinner {
+      width: 48px; height: 48px; border-radius: 50%; margin-bottom: 10px;
+      border: 4px solid var(--border); border-top-color: var(--accent); animation: spin .8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-status { color: var(--accent-text); font-weight: 600; animation: pulse 1.6s ease-in-out infinite; }
+    @keyframes pulse { 50% { opacity: .45; } }
+
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .badge-pill {
+      font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+      padding: 4px 9px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+      max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .badge-pill.accent { background: var(--accent-soft); border-color: transparent; color: var(--accent-text); }
+    .result-title { margin: 0 0 4px; font-size: clamp(21px, 5vw, 27px); font-weight: 800; line-height: 1.2; letter-spacing: -.02em; overflow-wrap: anywhere; }
+    .result-subtitle { margin: 0; font-size: 13px; color: var(--muted); }
+    #resultVocalInfo { margin-top: 4px; font-weight: 600; color: var(--accent-text); }
+    .result-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .result-actions .btn { flex: 1 1 140px; }
+    @media (min-width: 560px) { .result-actions .btn { flex: 0 0 auto; } }
+
+    .char-meter { margin-top: 16px; }
+    .char-track { height: 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); overflow: hidden; }
+    .char-fill { height: 100%; width: 0; background: var(--accent); border-radius: 999px; transition: width .35s ease; }
+    .char-fill.near { background: #d97706; }
+    .char-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 7px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+    .char-row strong { color: var(--text); font-variant-numeric: tabular-nums; }
+    .truncated-note { color: #d97706; font-weight: 700; }
+    html.dark .truncated-note { color: #fbbf24; }
+
+    .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+    @media (min-width: 560px) { .meta-grid { grid-template-columns: repeat(4, 1fr); } }
+    .meta-item { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; min-width: 0; }
+    .meta-item .k { display: block; font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+    .meta-item .v { display: block; font-size: 14px; font-weight: 700; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .meta-item .v.accent { color: var(--accent-text); }
+
+    .tabs {
+      display: flex; gap: 4px; overflow-x: auto; padding: 4px; margin-top: 18px;
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 13px;
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      min-height: 44px; padding: 9px 14px; border: 0; border-radius: 10px; background: transparent;
+      font-size: 14px; font-weight: 600; color: var(--muted); white-space: nowrap;
+    }
+    .tab-btn svg { width: 17px; height: 17px; }
+    .tab-btn.active { background: var(--surface); color: var(--accent-text); font-weight: 700; box-shadow: var(--shadow); }
+    .tab-panel { padding-top: 16px; }
+
+    .song-section, .info-box {
+      border: 1px solid var(--border); background: var(--surface-2); border-radius: var(--radius);
+      padding: 14px 16px; margin-bottom: 12px;
+    }
+    .section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--border); }
+    .section-name { font-size: 12px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
+    .chord-chip { font-size: 11px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--surface); border: 1px solid var(--border); padding: 3px 8px; border-radius: 999px; color: var(--muted); }
+    .section-guide { font-size: 13px; color: var(--muted); font-style: italic; margin: 0 0 10px; }
+    .lyrics {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 14px; line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0;
+    }
+    .chord { color: var(--accent-text); font-weight: 700; background: var(--accent-soft); padding: 0 4px; border-radius: 5px; }
+    .info-box h4 { margin: 0 0 10px; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+    .info-box h4 svg { color: var(--accent); }
+    .info-box p { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.75; }
+    .info-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    .info-list li { display: flex; gap: 9px; align-items: flex-start; font-size: 14px; }
+    .info-list li::before { content: "›"; color: var(--accent); font-weight: 800; line-height: 1.45; }
+    .no-content { font-size: 13px; color: var(--muted); }
+
+    /* ---------- Guide & history ---------- */
+    .page-head { margin-bottom: 18px; }
+    .page-head h2 { margin: 6px 0 6px; font-size: clamp(21px, 5vw, 27px); font-weight: 800; letter-spacing: -.02em; }
+    .page-head p { margin: 0; font-size: 14px; color: var(--muted); max-width: 640px; }
+    .eyebrow { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--accent-text); background: var(--accent-soft); padding: 5px 10px; border-radius: 999px; }
+    .os-tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 16px; scrollbar-width: none; }
+    .os-tabs::-webkit-scrollbar { display: none; }
+    .os-btn {
+      display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 10px 16px; flex-shrink: 0;
+      border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2);
+      font-size: 14px; font-weight: 700; color: var(--muted);
+    }
+    .os-btn.active { background: var(--text); border-color: var(--text); color: var(--bg); }
+    .guide-text { font-size: 14px; color: var(--muted); }
+    .guide-text ol { margin: 0; padding-left: 20px; display: grid; gap: 12px; line-height: 1.7; }
+    .guide-text strong { color: var(--text); }
+    .guide-text a { color: var(--accent-text); font-weight: 600; }
+    .code-block {
+      background: #171515; color: #f5f3f0; padding: 12px 14px; border-radius: 12px; margin: 8px 0 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; overflow-x: auto; white-space: pre;
+    }
+    .code-inline { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; background: var(--surface-2); border: 1px solid var(--border); padding: 1px 6px; border-radius: 6px; color: var(--text); }
+    .callout { border: 1px solid #f0d9a8; background: #fdf6e3; color: #7a5b12; border-radius: 12px; padding: 12px 14px; font-size: 13px; margin-bottom: 16px; line-height: 1.65; }
+    html.dark .callout { background: #33270f; border-color: #6b5518; color: #f3d38a; }
+    .section-title { font-size: 17px; font-weight: 800; margin: 26px 0 12px; }
+    .models-grid { display: grid; gap: 12px; }
+    @media (min-width: 640px) { .models-grid { grid-template-columns: 1fr 1fr; } }
+    .model-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+    .model-card .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+    .model-card .name { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; font-size: 14px; }
+    .model-card .size { font-size: 11px; font-weight: 700; background: var(--accent-soft); color: var(--accent-text); padding: 3px 8px; border-radius: 999px; }
+    .model-card p { margin: 0; font-size: 13px; color: var(--muted); }
+
+    .history-grid { display: grid; gap: 12px; }
+    @media (min-width: 720px) { .history-grid { grid-template-columns: 1fr 1fr; } }
+    .history-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .history-card .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .history-card .when { font-size: 12px; color: var(--muted); }
+    .history-card h4 { margin: 2px 0 0; font-size: 16px; font-weight: 800; overflow-wrap: anywhere; }
+    .history-card p { margin: 4px 0 0; font-size: 13px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .history-card .actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
+    .empty-note { text-align: center; padding: 40px 16px; color: var(--muted); font-size: 14px; }
+    .empty-note svg { display: block; margin: 0 auto 10px; color: var(--border); width: 36px; height: 36px; }
+    .head-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; justify-content: space-between; }
+
+    footer { text-align: center; font-size: 12px; color: var(--muted); padding: 8px 16px 28px; }
+    footer strong { color: var(--text); }
+
+    /* ---------- Modal ---------- */
+    .modal {
+      position: fixed; inset: 0; z-index: 80; display: flex; align-items: flex-end; justify-content: center;
+      background: rgba(20, 16, 12, .55);
+    }
+    .modal-card {
+      position: relative;
+      background: var(--surface); color: var(--text); width: 100%; max-width: 540px; max-height: 92dvh;
+      overflow-y: auto; border-radius: 24px 24px 0 0; padding: 22px 20px calc(20px + env(safe-area-inset-bottom));
+      border: 1px solid var(--border); border-bottom: 0;
+    }
+    @media (min-width: 640px) {
+      .modal { align-items: center; padding: 20px; }
+      .modal-card { border-radius: 24px; border-bottom: 1px solid var(--border); padding: 26px; }
+    }
+    .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding-bottom: 14px; margin-bottom: 18px; border-bottom: 1px solid var(--border); }
+    .modal-head h3 { margin: 0; font-size: 17px; font-weight: 800; }
+    .modal-head p { margin: 3px 0 0; font-size: 13px; color: var(--muted); }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+    @media (max-width: 479px) { .modal-actions .btn { flex: 1; } }
+    .divider { border-top: 1px solid var(--border); margin: 18px 0; }
+    .key-wrap { position: relative; }
+    .key-wrap .input { padding-right: 50px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .key-toggle {
+      position: absolute; right: 5px; top: 50%; transform: translateY(-50%);
+      width: 42px; height: 42px; display: grid; place-items: center;
+      border: 0; border-radius: 10px; background: transparent; color: var(--muted);
+    }
+    .status-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px;
+    }
+    .status-row .left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .status-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+    .status-dot.is-ok { background: #10b981; }
+    .status-dot.is-error { background: #ef4444; }
+    .status-dot.is-loading { background: #f59e0b; animation: pulse 1s ease-in-out infinite; }
+    .status-row .t { font-size: 14px; font-weight: 700; }
+    .status-row .d { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+
+    .log-list { display: grid; gap: 10px; min-height: 120px; }
+    .log-item { background: var(--surface-2); border: 1px solid var(--border); border-left: 3px solid var(--danger); border-radius: 12px; padding: 12px 14px; }
+    .log-item .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 5px; }
+    .log-item .src { font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--danger); }
+    .log-item .time { font-size: 11px; color: var(--muted); }
+    .log-item .msg { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+    .log-item pre { margin: 8px 0 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 9px 10px; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+    /* ---------- Toast ---------- */
+    .toast-container {
+      position: fixed; z-index: 100; left: 50%; transform: translateX(-50%);
+      bottom: calc(16px + env(safe-area-inset-bottom));
+      width: min(92vw, 420px); display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+    }
+    @media (min-width: 860px) { .toast-container { bottom: 24px; } }
+    .toast {
+      pointer-events: auto; display: flex; align-items: flex-start; gap: 10px;
+      background: #1c1917; color: #fff; border: 1px solid rgba(255, 255, 255, .14);
+      border-radius: 13px; padding: 12px 14px; font-size: 13px; font-weight: 600; line-height: 1.5;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, .28);
+      opacity: 0; transform: translateY(8px); transition: opacity .25s ease, transform .25s ease;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast-icon { width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center; font-size: 12px; font-weight: 800; background: var(--accent); color: #fff; margin-top: 1px; }
+    .toast.success .toast-icon { background: #059669; }
+    .toast.error .toast-icon { background: #dc2626; }
+    .toast span:last-child { overflow-wrap: anywhere; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+      html { scroll-behavior: auto; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===== Header ===== -->
+
+  <main>
+      <nav class="top-nav" data-i18n-aria="mainNavAria" aria-label="Navigasi utama">
+        <button type="button" class="nav-btn active" data-page-btn data-target="pageStudio" aria-current="page">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>
+          <span data-i18n="navStudio">Studio</span>
+        </button>
+        <button type="button" class="nav-btn nav-btn-icon" data-page-btn data-target="pageHistory" data-i18n-aria="navHistory" data-i18n-title="navHistory" aria-label="Riwayat" title="Riwayat">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+          <span class="badge-count soft history-badge" hidden>0</span>
+        </button>
+      </nav>
+
+    <!-- ===== Halaman Studio ===== -->
+    <section id="pageStudio" class="page">
+      <div class="studio-layout">
+        <div class="panel form-panel">
+          <div class="panel-head">
+            <h2>
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>
+              <span data-i18n="songParams">Parameter Lagu</span>
+            </h2>
+          </div>
+
+          <form id="songForm">
+            <fieldset class="field">
+              <legend class="label"><span data-i18n="musicType">1. Tipe Musik</span> <span class="req" aria-hidden="true">*</span></legend>
+              <div class="choice-grid">
+                <label class="choice">
+                  <input type="radio" name="songType" value="vocal" checked>
+                  <span class="radio-dot" aria-hidden="true"></span>
+                  <span><span class="choice-title" data-i18n="vocalMusic">Vokal + Musik</span></span>
+                </label>
+                <label class="choice">
+                  <input type="radio" name="songType" value="instrumental">
+                  <span class="radio-dot" aria-hidden="true"></span>
+                  <span><span class="choice-title" data-i18n="instrumentalTitle">Instrumental</span></span>
+                </label>
+              </div>
+            </fieldset>
+
+            <div class="field grid-2" id="vocalOptionsSection">
+              <div>
+                <label class="label" for="vocalGenderSelect" data-i18n="vocalChoice">Pilihan Vokal</label>
+                <div class="select-wrap">
+                  <select class="input" id="vocalGenderSelect">
+                    <option value="Male" data-i18n="vocalMale">Male (Pria)</option>
+                    <option value="Female" data-i18n="vocalFemale">Female (Wanita)</option>
+                    <option value="Duet" data-i18n="vocalDuet">Duet (Pria &amp; Wanita)</option>
+                    <option value="Anak Kecil Laki-laki" data-i18n="vocalBoy">Anak Kecil Laki-laki</option>
+                    <option value="Anak Kecil Perempuan" data-i18n="vocalGirl">Anak Kecil Perempuan</option>
+                  </select>
+                  <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                </div>
+              </div>
+              <div>
+                <label class="label" for="voiceCharacterSelect" data-i18n="voiceCharacter">Karakter Suara</label>
+                <div class="select-wrap">
+                  <select class="input" id="voiceCharacterSelect">
+                    <option value="Natural" data-i18n="voiceNatural">Natural</option>
+                    <option value="Intimate" data-i18n="voiceIntimate">Intimate</option>
+                    <option value="Serak" data-i18n="voiceRaspy">Serak</option>
+                    <option value="Berbisik" data-i18n="voiceWhisper">Berbisik</option>
+                    <option value="Keras" data-i18n="voiceLoud">Keras</option>
+                    <option value="Custom" data-i18n="voiceCustomOpt">Kustom…</option>
+                  </select>
+                  <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                </div>
+                <input class="input" id="customVoiceCharacterInput" type="text" data-i18n-ph="customVoicePh" placeholder="Tulis karakter suara kustom…" maxlength="80" hidden style="margin-top:8px">
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="label" for="genreSelect"><span data-i18n="musicGenre">2. Genre Musik</span> <span class="req" aria-hidden="true">*</span></label>
+              <div class="select-wrap">
+                <select class="input" id="genreSelect">
+                  <option value="Pop Modern" data-i18n="genrePop">Pop Modern</option>
+                  <option value="Lo-Fi Chillhop">Lo-Fi Chillhop</option>
+                  <option value="Acoustic Folk / Indie">Acoustic Folk / Indie</option>
+                  <option value="Rock Alternative" data-i18n="genreRock">Rock Alternative</option>
+                  <option value="EDM / Electronic Dance" data-i18n="genreEdm">EDM / Melodic House</option>
+                  <option value="R&B Soulful">R&amp;B / Neo-Soul</option>
+                  <option value="Jazz Cafe Bossa">Jazz / Bossa Nova</option>
+                  <option value="Koplo Modern">Koplo Modern</option>
+                  <option value="Cinematic Orchestral">Cinematic Orchestral</option>
+                  <option value="Synthwave 80s Retrowave">Synthwave / 80s Retro</option>
+                  <option value="Reggae Summer Vibes">Reggae / Dub Chill</option>
+                  <option value="Custom" data-i18n="genreCustomOpt">Genre Lainnya (Tulis Sendiri)</option>
+                </select>
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+              </div>
+              <input class="input" id="customGenreInput" type="text" data-i18n-ph="customGenrePh" placeholder="Masukkan nama genre kustom…" maxlength="80" hidden style="margin-top:8px">
+            </div>
+
+            <div class="field grid-2">
+              <div>
+                <label class="label" for="moodSelect"><span data-i18n="moodLabel">3. Mood</span> <span class="req" aria-hidden="true">*</span></label>
+                <div class="select-wrap">
+                  <select class="input" id="moodSelect">
+                    <option value="Semangat & Penuh Harapan (Uplifting)" data-i18n="moodUplifting">Semangat &amp; Harapan</option>
+                    <option value="Galau, Melankolis & Hujan (Sad / Melancholic)" data-i18n="moodSad">Galau &amp; Melankolis</option>
+                    <option value="Santai, Santai Sore, Cozy (Relaxing)" data-i18n="moodRelax">Santai &amp; Cozy</option>
+                    <option value="Romantis & Manis (Romantic / Sweet)" data-i18n="moodRomantic">Romantis &amp; Manis</option>
+                    <option value="Enerjik & Meledak-ledak (High Energy / Hype)" data-i18n="moodEnergy">Enerjik &amp; Menghentak</option>
+                    <option value="Misterius, Gelap & Dramatis (Dark / Mysterious)" data-i18n="moodDark">Misterius &amp; Dramatis</option>
+                    <option value="Nostalgia Masa Lalu (Nostalgic / Retro)" data-i18n="moodNostalgia">Nostalgia Masa Lalu</option>
+                    <option value="Lucu, Menyenangkan & Ceria (Playful / Fun)" data-i18n="moodPlayful">Lucu &amp; Ceria</option>
+                    <option value="Custom" data-i18n="moodCustomOpt">Mood Lainnya (Tulis Sendiri)</option>
+                  </select>
+                  <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                </div>
+                <input class="input" id="customMoodInput" type="text" data-i18n-ph="customMoodPh" placeholder="Tulis mood kustom…" maxlength="80" hidden style="margin-top:8px">
+              </div>
+              <div>
+                <label class="label" for="tempoSelect" data-i18n="tempoLabel">Tempo Lagu</label>
+                <div class="select-wrap">
+                  <select class="input" id="tempoSelect">
+                    <option value="Otomatis sesuai genre" data-i18n="tempoAuto">Otomatis</option>
+                    <option value="Lambat (60-80 BPM)" data-i18n="tempoSlow">Lambat (60-80 BPM)</option>
+                    <option value="Sedang (85-110 BPM)" data-i18n="tempoMedium">Sedang (85-110 BPM)</option>
+                    <option value="Cepat (115-140 BPM)" data-i18n="tempoFast">Cepat (115-140 BPM)</option>
+                    <option value="Sangat Cepat (145+ BPM)" data-i18n="tempoVeryFast">Sangat Cepat (145+ BPM)</option>
+                  </select>
+                  <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                </div>
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="label" for="songTitleInput"><span data-i18n="songTitleLabel">4. Judul Lagu</span> <span class="optional" data-i18n="optional">(Opsional)</span></label>
+              <input class="input" id="songTitleInput" type="text" data-i18n-ph="titlePh" placeholder="Contoh: Hujan di Kotamu — atau kosongkan" maxlength="100" autocomplete="off">
+            </div>
+
+            <div class="field">
+              <label class="label" for="extraPromptInput"><span data-i18n="extraPromptLabel">5. Cerita / Prompt Tambahan</span> <span class="optional" data-i18n="optional2">(Opsional)</span></label>
+              <textarea class="input" id="extraPromptInput" rows="3" maxlength="3000" data-i18n-ph="extraPromptPh" placeholder="Ceritakan tema, instrumen dominan, atau suasana lagu…"></textarea>
+              <div class="hint-row">
+                <span data-i18n="extraPromptHint">Semakin singkat &amp; jelas, hasilnya makin fokus.</span>
+                <span id="extraPromptCount" style="white-space:nowrap;flex-shrink:0">0 / 3.000</span>
+              </div>
+            </div>
+
+            <div class="field" id="languageSection">
+              <label class="label" for="lyricsLangSelect" data-i18n="lyricsLangLabel">Bahasa Lirik:</label>
+              <div class="select-wrap">
+                <select class="input" id="lyricsLangSelect">
+                  <option value="Bahasa Indonesia" data-i18n="langId">Indonesia</option>
+                  <option value="Bahasa Inggris" data-i18n="langEn">Inggris</option>
+                  <option value="Bahasa Jepang" data-i18n="langJa">Jepang</option>
+                  <option value="Bahasa Korea" data-i18n="langKo">Korea</option>
+                  <option value="Bahasa Thailand" data-i18n="langTh">Thailand</option>
+                  <option value="Bahasa Prancis" data-i18n="langFr">Prancis</option>
+                  <option value="Bahasa Italia" data-i18n="langIt">Italia</option>
+                  <option value="Bahasa Portugis" data-i18n="langPt">Portugis</option>
+                </select>
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" id="btnGenerate" data-i18n-aria="createSong" data-i18n-title="createSong" aria-label="Ciptakan Lagu Sekarang" title="Ciptakan Lagu Sekarang">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              <span id="btnGenerateLabel" data-i18n="createSong">Ciptakan Lagu Sekarang</span>
+            </button>
+            <div class="engine-badge">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+              <span id="activeEngineBadge">Gemini</span>
+              <span aria-hidden="true">•</span><span data-i18n="maxCharsResult">Hasil maks. 3.000 karakter</span>
+            </div>
+          </form>
+        </div>
+
+        <div class="panel" id="outputPanel">
+          <!-- Empty state -->
+          <div class="empty-state" id="outputEmptyState">
+            <div class="empty-icon" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg>
+            </div>
+            <h3 data-i18n="studioReady">Studio Siap Digunakan</h3>
+            <p data-i18n-html="studioReadyDesc">Atur parameter lagu di panel formulir, lalu tekan <strong>Ciptakan Lagu Sekarang</strong>. Hasil dibatasi maksimal 3.000 karakter.</p>
+          </div>
+
+          <!-- Loading state -->
+          <div class="loading-state" id="outputLoadingState" hidden>
+            <div class="spinner" aria-hidden="true"></div>
+            <h3 data-i18n="composing">Sedang Menggubah Lagu…</h3>
+            <p class="loading-status" id="loadingStatusText" data-i18n="loadPhrase1">Memetakan progresi akord &amp; birama…</p>
+            <button type="button" class="btn btn-ghost btn-sm" id="btnCancelGenerate" style="margin-top:14px" data-i18n="cancelBtn">Batalkan</button>
+          </div>
+
+          <!-- Output card -->
+          <div id="outputCard" hidden>
+            <div class="badges">
+              <span class="badge-pill accent" id="badgeSongType">Vokal</span>
+              <span class="badge-pill" id="badgeGenre">Pop</span>
+              <span class="badge-pill" id="badgeMood">Mood</span>
+            </div>
+            <h3 class="result-title" id="resultSongTitle">Judul Lagu</h3>
+            <p class="result-subtitle" id="resultSongSubtitle">Subjudul</p>
+            <p class="result-subtitle" id="resultVocalInfo" hidden></p>
+
+            <div class="char-meter" aria-label="Jumlah karakter hasil">
+              <div class="char-track"><div class="char-fill" id="charMeterFill"></div></div>
+              <div class="char-row">
+                <span><strong id="charMeterText">0 / 3.000</strong> <span data-i18n="charsWord">karakter</span></span>
+                <span class="truncated-note" id="truncatedNote" data-i18n="truncatedNote" hidden>Dipotong agar ≤ 3.000 karakter</span>
+              </div>
+            </div>
+
+            <div class="result-actions">
+              <button type="button" class="btn btn-ghost" id="btnCopySheet">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                <span data-i18n="copySheet">Salin Lembar Lagu</span>
+              </button>
+              <button type="button" class="btn btn-ghost" id="btnDownloadSheet">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                <span data-i18n="downloadTxt">Unduh .txt</span>
+              </button>
+            </div>
+
+            <div class="meta-grid">
+              <div class="meta-item"><span class="k" data-i18n="metaKey">Kunci</span><span class="v accent" id="metaKey">C Mayor</span></div>
+              <div class="meta-item"><span class="k" data-i18n="metaTempo">Tempo</span><span class="v" id="metaBPM">100 BPM</span></div>
+              <div class="meta-item"><span class="k" data-i18n="metaTime">Birama</span><span class="v" id="metaTimeSig">4/4</span></div>
+              <div class="meta-item"><span class="k" data-i18n="metaVibe">Vibe</span><span class="v" id="metaVibe">-</span></div>
+            </div>
+
+            <div class="tabs" role="tablist" data-i18n-aria="songDetailAria" aria-label="Detail lagu">
+              <button type="button" class="tab-btn active" data-tab-btn="structure" role="tab" aria-selected="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/></svg>
+                <span data-i18n="tabSongChords">Lagu &amp; Akord</span>
+              </button>
+              <button type="button" class="tab-btn" data-tab-btn="instruments" role="tab" aria-selected="false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                <span data-i18n="tabInstruments">Instrumen</span>
+              </button>
+              <button type="button" class="tab-btn" data-tab-btn="analysis" role="tab" aria-selected="false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5A5.5 5.5 0 1 0 7.5 11.5c.8.8 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>
+                <span data-i18n="tabMeaning">Makna</span>
+              </button>
+            </div>
+
+            <div class="tab-panel" data-tab-panel="structure">
+              <div id="songSectionsContainer"></div>
+            </div>
+            <div class="tab-panel" data-tab-panel="instruments" hidden>
+              <div class="info-box">
+                <h4>
+                  <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                  <span data-i18n="instrumentsTitle">Rekomendasi Setup Instrumen</span>
+                </h4>
+                <ul class="info-list" id="instrumentList"></ul>
+              </div>
+              <div class="info-box">
+                <h4>
+                  <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>
+                  <span data-i18n="mixingTipsTitle">Tips Mixing &amp; Rekaman</span>
+                </h4>
+                <p id="productionTips">-</p>
+              </div>
+            </div>
+            <div class="tab-panel" data-tab-panel="analysis" hidden>
+              <div class="info-box">
+                <h4>
+                  <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+                  <span data-i18n="storyTitle">Cerita &amp; Latar Belakang Lagu</span>
+                </h4>
+                <p id="songMeaning">-</p>
+              </div>
+              <div class="info-box">
+                <h4>
+                  <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+                  <span data-i18n="dynamicsTitle">Dinamika Emosi</span>
+                </h4>
+                <p id="dynamicsDesc">-</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Halaman Riwayat ===== -->
+    <section id="pageHistory" class="page" hidden>
+      <div class="panel">
+        <div class="head-actions page-head" style="margin-bottom:18px">
+          <div>
+            <h2 style="margin-top:0" data-i18n="historyTitle">Riwayat Lagu Tersimpan</h2>
+            <p data-i18n="historyDesc">Semua lagu yang pernah Anda ciptakan tersimpan otomatis di browser ini.</p>
+          </div>
+          <button type="button" class="btn btn-danger-ghost btn-sm" id="btnClearHistory">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            <span data-i18n="clearAll">Hapus Semua</span>
+          </button>
+        </div>
+        <div class="empty-note" id="historyEmptyState">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          <span data-i18n="historyEmpty">Belum ada lagu yang tersimpan di riwayat.</span>
+        </div>
+        <div class="history-grid" id="historyListContainer"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <strong>LirikKreasi</strong> <span data-i18n="footerSuffix">by Budijoi — hasil kreasi maks. 3.000 karakter</span>
+  </footer>
+
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <noscript><p style="text-align:center;padding:16px">Aplikasi ini memerlukan JavaScript untuk berjalan.</p></noscript>
+
+  <script>
+    'use strict';
+
+    /* ================= Konstanta & helper ================= */
+    var MAX_RESULT_CHARS = 3000;       // batas karakter hasil kreasi
+    var MAX_PROMPT_CHARS = 3000;       // maxlength textarea prompt (sinkron dengan atribut HTML)
+    var GENERATE_TIMEOUT_MS = 180000;  // Gemini: 3 menit
+    var OLLAMA_TIMEOUT_MS = 600000;    // Ollama lokal: 10 menit (model di CPU bisa lambat, apalagi saat pertama dimuat)
+    var DETECT_TIMEOUT_MS = 6000;
+    var DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+    var VALID_GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-4-hydrogen', 'gemini-4-neon'];
+    // Migrasi model lama yang sudah tidak tersedia untuk pengguna baru
+    // (error API-nya menyarankan gemini-3.5-flash-lite) ke model pengganti sepadan.
+    var GEMINI_MODEL_MIGRATION = {
+      'gemini-2.5-flash-lite': 'gemini-3.5-flash-lite',
+      'gemini-2.0-flash-lite': 'gemini-3.5-flash-lite',
+      'gemini-2.0-flash': 'gemini-3.5-flash-lite',
+      'gemini-2.5-flash': 'gemini-4-hydrogen',
+      'gemini-3.5-flash': 'gemini-4-hydrogen',
+      'gemini-3.6-flash': 'gemini-4-hydrogen',
+      'gemini-2.5-pro': 'gemini-4-neon'
+    };
+
+    function $(sel) { return document.querySelector(sel); }
+    function $$(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }
+
+    // localStorage aman: tidak melempar error di mode privat / kuota penuh / file tertentu.
+    var store = {
+      get: function (key, fallback) {
+        try { var v = localStorage.getItem(key); return (v === null || v === undefined) ? fallback : v; }
+        catch (e) { return fallback; }
+      },
+      set: function (key, value) {
+        try { localStorage.setItem(key, value); return true; } catch (e) { return false; }
+      },
+      remove: function (key) { try { localStorage.removeItem(key); } catch (e) {} }
+    };
+
+    // sessionStorage aman: hanya bertahan selama satu kunjungan (satu tab/sesi browser).
+    var sessionStore = {
+      get: function (key, fallback) {
+        try { var v = sessionStorage.getItem(key); return (v === null || v === undefined) ? fallback : v; }
+        catch (e) { return fallback; }
+      },
+      set: function (key, value) {
+        try { sessionStorage.setItem(key, value); return true; } catch (e) { return false; }
+      },
+      remove: function (key) { try { sessionStorage.removeItem(key); } catch (e) {} }
+    };
+
+    function escapeHTML(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function localeTag() { return currentLang === 'en' ? 'en-US' : 'id-ID'; }
+    function formatNum(n) { return Number(n || 0).toLocaleString(localeTag()); }
+
+    /* ================= Bahasa aplikasi (ID / EN) ================= */
+    var UI_LANG_STORAGE_KEY = 'LK_UI_LANG';
+    var I18N = {
+      id: {
+        docTitle: 'LirikKreasi — Studio Komposisi Musik',
+        brandAria: 'LirikKreasi — ke Studio',
+        mainNavAria: 'Navigasi utama',
+        navStudio: 'Studio',
+        navGuideOllama: 'Panduan Ollama',
+        navGuideShort: 'Panduan',
+        navHistory: 'Riwayat',
+        langSwitcherAria: 'Bahasa aplikasi / App language',
+        errorLog: 'Catatan error',
+        themeTitle: 'Ganti mode gelap / terang',
+        toggleToLight: 'Ganti ke mode terang',
+        toggleToDark: 'Ganti ke mode gelap',
+        settingsAi: 'Pengaturan AI',
+        songParams: 'Parameter Lagu',
+        musicType: '1. Tipe Musik',
+        vocalMusic: 'Vokal + Musik',
+        instrumentalTitle: 'Instrumental',
+        vocalChoice: 'Pilihan Vokal',
+        vocalMale: 'Male (Pria)',
+        vocalFemale: 'Female (Wanita)',
+        vocalDuet: 'Duet (Pria & Wanita)',
+        vocalBoy: 'Anak Kecil Laki-laki',
+        vocalGirl: 'Anak Kecil Perempuan',
+        voiceCharacter: 'Karakter Suara',
+        voiceNatural: 'Natural',
+        voiceIntimate: 'Intimate',
+        voiceRaspy: 'Serak',
+        voiceWhisper: 'Berbisik',
+        voiceLoud: 'Keras',
+        voiceCustomOpt: 'Kustom…',
+        customVoicePh: 'Tulis karakter suara kustom…',
+        musicGenre: '2. Genre Musik',
+        genrePop: 'Pop Modern',
+        genreRock: 'Rock Alternative',
+        genreEdm: 'EDM / Melodic House',
+        genreCustomOpt: 'Genre Lainnya (Tulis Sendiri)',
+        customGenrePh: 'Masukkan nama genre kustom…',
+        moodLabel: '3. Mood',
+        moodUplifting: 'Semangat & Harapan',
+        moodSad: 'Galau & Melankolis',
+        moodRelax: 'Santai & Cozy',
+        moodRomantic: 'Romantis & Manis',
+        moodEnergy: 'Enerjik & Menghentak',
+        moodDark: 'Misterius & Dramatis',
+        moodNostalgia: 'Nostalgia Masa Lalu',
+        moodPlayful: 'Lucu & Ceria',
+        moodCustomOpt: 'Mood Lainnya (Tulis Sendiri)',
+        customMoodPh: 'Tulis mood kustom…',
+        tempoLabel: 'Tempo Lagu',
+        tempoAuto: 'Otomatis',
+        tempoSlow: 'Lambat (60-80 BPM)',
+        tempoMedium: 'Sedang (85-110 BPM)',
+        tempoFast: 'Cepat (115-140 BPM)',
+        tempoVeryFast: 'Sangat Cepat (145+ BPM)',
+        songTitleLabel: '4. Judul Lagu',
+        optional: '(Opsional)',
+        optional2: '(Opsional)',
+        titlePh: 'Contoh: Hujan di Kotamu — atau kosongkan',
+        extraPromptLabel: '5. Cerita / Prompt Tambahan',
+        extraPromptPh: 'Ceritakan tema, instrumen dominan, atau suasana lagu…',
+        extraPromptHint: 'Semakin singkat & jelas, hasilnya makin fokus.',
+        lyricsLangLabel: 'Bahasa Lirik:',
+        langId: 'Indonesia',
+        langEn: 'Inggris',
+        langJa: 'Jepang',
+        langKo: 'Korea',
+        langTh: 'Thailand',
+        langFr: 'Prancis',
+        langIt: 'Italia',
+        langPt: 'Portugis',
+        createSong: 'Ciptakan Lagu Sekarang',
+        generating: 'Sedang membuat…',
+        maxCharsResult: 'Hasil maks. 3.000 karakter',
+        studioReady: 'Studio Siap Digunakan',
+        studioReadyDesc: 'Atur parameter lagu di panel formulir, lalu tekan <strong>Ciptakan Lagu Sekarang</strong>. Hasil dibatasi maksimal 3.000 karakter.',
+        composing: 'Sedang Menggubah Lagu…',
+        loadPhrase1: 'Memetakan progresi akord & birama…',
+        loadPhrase2: 'Merangkai bait puitis & rima lagu…',
+        loadPhrase3: 'Menyusun struktur komposisi & instrumen…',
+        loadPhraseOllama: 'Model lokal sedang berpikir — bisa butuh beberapa menit di CPU…',
+        cancelBtn: 'Batalkan',
+        charsWord: 'karakter',
+        truncatedNote: 'Dipotong agar ≤ 3.000 karakter',
+        copySheet: 'Salin Lembar Lagu',
+        downloadTxt: 'Unduh .txt',
+        metaKey: 'Kunci',
+        metaTempo: 'Tempo',
+        metaTime: 'Birama',
+        metaVibe: 'Vibe',
+        songDetailAria: 'Detail lagu',
+        tabSongChords: 'Lagu & Akord',
+        tabInstruments: 'Instrumen',
+        tabMeaning: 'Makna',
+        instrumentsTitle: 'Rekomendasi Setup Instrumen',
+        mixingTipsTitle: 'Tips Mixing & Rekaman',
+        storyTitle: 'Cerita & Latar Belakang Lagu',
+        dynamicsTitle: 'Dinamika Emosi',
+        guideEyebrow: 'Panduan AI Lokal',
+        guideHeading: 'Cara Memasang & Menjalankan Ollama di PC',
+        guideIntro: 'Dengan Ollama, Anda bisa menjalankan AI pembuat lagu secara <strong>100% offline, gratis, dan tanpa batas kuota API</strong> langsung di komputer Anda.',
+        chooseOsAria: 'Pilih sistem operasi',
+        guideWin1: 'Unduh installer resmi Ollama untuk Windows di <a href="https://ollama.com/download/windows" target="_blank" rel="noopener noreferrer">ollama.com/download/windows</a>.',
+        guideWin2: 'Jalankan file <span class="code-inline">OllamaSetup.exe</span> hingga selesai. Ikon Ollama akan muncul di System Tray (pojok kanan bawah).',
+        guideWin3: '<strong>Penting (agar browser bisa mengakses Ollama):</strong> buka <em>Command Prompt (CMD)</em> atau <em>PowerShell</em>, lalu jalankan perintah berikut untuk mengizinkan koneksi dari browser:\n              <pre class="code-block">setx OLLAMA_ORIGINS "*"</pre>\n              Setelah itu, tutup aplikasi Ollama dari System Tray (klik kanan &gt; Quit Ollama) lalu buka kembali Ollama.\n            ',
+        guideWin4: 'Unduh model ringan melalui CMD/PowerShell:\n              <pre class="code-block">ollama pull llama3.2:3b</pre>\n            ',
+        guideLinux1: 'Buka Terminal, lalu instal Ollama menggunakan satu baris perintah resmi berikut:\n              <pre class="code-block">curl -fsSL https://ollama.com/install.sh | sh</pre>\n            ',
+        guideLinux2: '<strong>Penting (agar browser bisa mengakses Ollama):</strong> jalankan server Ollama dengan izin CORS:\n              <pre class="code-block">OLLAMA_ORIGINS="*" ollama serve</pre>\n            ',
+        guideLinux3: 'Buka tab Terminal baru, lalu unduh model ringan:\n              <pre class="code-block">ollama pull llama3.2:3b</pre>\n            ',
+        guideMac1: 'Unduh Ollama untuk macOS di <a href="https://ollama.com/download/mac" target="_blank" rel="noopener noreferrer">ollama.com/download/mac</a>.',
+        guideMac2: 'Ekstrak file zip dan pindahkan aplikasi <strong>Ollama</strong> ke folder <em>Applications</em>, lalu jalankan.',
+        guideMac3: '<strong>Penting (agar browser bisa mengakses Ollama):</strong> buka aplikasi <em>Terminal</em> dan jalankan perintah:\n              <pre class="code-block">launchctl setenv OLLAMA_ORIGINS "*"</pre>\n              Kemudian tutup aplikasi Ollama dari menu bar atas dan buka kembali.\n            ',
+        guideMac4: 'Unduh model ringan melalui Terminal:\n              <pre class="code-block">ollama pull llama3.2:3b</pre>\n            ',
+        guideAndroidNote: '<strong>Catatan:</strong> Di Android, Ollama dijalankan melalui aplikasi terminal <strong>Termux</strong>. Disarankan HP dengan RAM minimal 6–8 GB dan memilih model ultra ringan seperti <span class="code-inline">llama3.2:1b</span>.',
+        guideAndroid1: 'Unduh dan instal aplikasi <strong>Termux</strong> versi terbaru dari <a href="https://f-droid.org/en/packages/com.termux/" target="_blank" rel="noopener noreferrer">F-Droid</a> atau GitHub resmi Termux (hindari versi Play Store karena sudah usang).',
+        guideAndroid2: 'Buka Termux, lalu perbarui paket dan instal Ollama:\n              <pre class="code-block">pkg update &amp;&amp; pkg upgrade -y\npkg install ollama -y</pre>\n            ',
+        guideAndroid3: '<strong>Penting (agar browser HP bisa mengakses Ollama):</strong> jalankan server dengan izin CORS:\n              <pre class="code-block">OLLAMA_ORIGINS="*" ollama serve</pre>\n            ',
+        guideAndroid4: 'Buka sesi/tab baru di Termux (geser dari tepi kiri layar lalu klik <em>New Session</em>), kemudian unduh model ultra ringan:\n              <pre class="code-block">ollama pull llama3.2:1b</pre>\n            ',
+        guideAndroid5: 'Biarkan Termux berjalan di latar belakang, lalu buka <strong>LirikKreasi</strong> di browser HP Anda dan pilih <strong>Ollama Lokal</strong> pada Pengaturan Kreasi Studio (menu utama).',
+        guideModelsTitle: 'Rekomendasi Model AI Ringan (RAM 4–8 GB)',
+        size20: '~2,0 GB',
+        size19: '~1,9 GB',
+        size16: '~1,6 GB',
+        size13: '~1,3 GB',
+        modelDesc1: 'Sangat seimbang, cepat, dan cukup pintar untuk menyusun lirik serta format JSON dengan rapi.',
+        modelDesc2: 'Sangat bagus dalam mengikuti instruksi terstruktur dan menghasilkan kosakata kreatif.',
+        modelDesc3: 'Model super ringan buatan Google, cocok untuk laptop atau PC dengan spesifikasi standar.',
+        modelDesc4: 'Paling ringan dan instan, sangat cocok untuk perangkat dengan RAM terbatas atau Android.',
+        historyTitle: 'Riwayat Lagu Tersimpan',
+        historyDesc: 'Semua lagu yang pernah Anda ciptakan tersimpan otomatis di browser ini.',
+        clearAll: 'Hapus Semua',
+        historyEmpty: 'Belum ada lagu yang tersimpan di riwayat.',
+        footerSuffix: 'by Budijoi — hasil kreasi maks. 3.000 karakter',
+        settingsTitle: 'Pengaturan Mesin AI',
+        settingsSubtitle: 'Pilih Gemini (cloud) atau Ollama (lokal)',
+        closeSettingsAria: 'Tutup pengaturan',
+        selectEngine: 'Pilih Mesin Pemroses:',
+        geminiDesc: 'Cloud API (Cepat)',
+        ollamaTitle: 'Ollama Lokal',
+        ollamaDesc: 'Offline di PC Anda',
+        geminiHowto: '<strong style="color:var(--text)">Cara mendapatkan Gemini API Key:</strong><br>\n          Login ke <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" style="color:var(--accent-text);font-weight:600">Google AI Studio</a>, klik <strong style="color:var(--text)">Create API key</strong>, lalu salin kunci berawalan <span class="code-inline">AIzaSy…</span>',
+        geminiKeyLabel: 'Gemini API Key',
+        showApiKey: 'Tampilkan API key',
+        hideApiKey: 'Sembunyikan API key',
+        selectGeminiModel: 'Pilih Model Gemini',
+        geminiModel1: 'gemini-3.5-flash-lite — Cepat & ringan (direkomendasikan)',
+        geminiModel2: 'gemini-4-hydrogen — Seimbang & terbaru',
+        geminiModel3: 'gemini-4-neon — Kualitas tinggi',
+        ollamaStatusTitle: 'Status Ollama',
+        ollamaStatusDesc: 'Klik Deteksi Ulang untuk memeriksa',
+        redetect: 'Deteksi Ulang',
+        ollamaUrlLabel: 'URL Server Ollama',
+        ollamaInstalledModels: 'Model Terinstal di PC',
+        ollamaModelName: 'Nama Model Ollama',
+        resetDefault: 'Reset Default',
+        saveSettings: 'Simpan Pengaturan',
+        ollamaDetecting: 'Mendeteksi Ollama…',
+        ollamaContacting: 'Menghubungi {url}',
+        ollamaDetected: 'Ollama Terdeteksi & Aktif',
+        ollamaModelsAvailable: '{count} model tersedia di PC Anda.',
+        ollamaNotDetected: 'Ollama Tidak Terdeteksi',
+        ollamaNotDetectedDesc: 'Pastikan Ollama berjalan. Lihat tab Panduan Ollama untuk izin browser (OLLAMA_ORIGINS).',
+        ollamaDetectionSource: 'Ollama Deteksi',
+        errorTitle: 'Catatan Error',
+        errorSubtitle: 'Menampilkan hingga 50 error terakhir',
+        closeErrorAria: 'Tutup catatan error',
+        copyAll: 'Salin Semua',
+        clearLog: 'Hapus Log',
+        closeBtn: 'Tutup',
+        noErrors: 'Tidak ada error yang tercatat.',
+        systemWord: 'Sistem',
+        errorOccurred: 'Terjadi kesalahan',
+        musicWord: 'Musik',
+        deleteBtn: 'Hapus',
+        openStudioBtn: 'Buka di Studio',
+        badgeVocal: 'Vokal + Musik',
+        badgeInstrumental: 'Instrumental',
+        defaultGenre: 'Modern',
+        defaultMood: 'Ekspresif',
+        defaultTitle: 'Karya Musik Baru',
+        untitledSong: 'Tanpa Judul',
+        originalComposition: 'Komposisi orisinal',
+        vocalInfo: 'Vokal: {vocal} • Karakter suara: {voice}',
+        chordLabel: 'Akord: {chord}',
+        sectionFallback: 'Bagian',
+        noSections: 'AI tidak mengembalikan bagian lagu. Silakan coba lagi.',
+        noInstruments: 'Tidak ada data instrumen.',
+        sheetTitle: 'JUDUL',
+        sheetSubtitle: 'SUBTITLE',
+        sheetType: 'TIPE',
+        sheetGenre: 'GENRE',
+        sheetMood: 'MOOD',
+        sheetVocal: 'VOKAL',
+        sheetVoiceCharacter: 'KARAKTER SUARA',
+        sheetKey: 'KUNCI',
+        sheetTempo: 'TEMPO',
+        sheetTimeSig: 'BIRAMA',
+        sheetChord: 'Akord',
+        sheetGuide: 'Panduan',
+        sheetUntitled: 'Tanpa Judul',
+        sheetSection: 'Bagian',
+        toastErrorsCleared: 'Semua catatan error dihapus.',
+        toastNoLog: 'Tidak ada log untuk disalin.',
+        toastLogCopied: 'Error log berhasil disalin!',
+        toastLogCopyFail: 'Gagal menyalin log.',
+        toastAiSaved: 'Pengaturan AI berhasil disimpan!',
+        toastAiReset: 'Pengaturan AI direset ke default.',
+        toastApiKeyFirst: 'Masukkan Gemini API Key terlebih dahulu di Pengaturan Kreasi Studio (menu utama).',
+        toastSongTruncated: 'Lagu dibuat. Hasil dibatasi maksimal {max} karakter.',
+        toastSongCreated: 'Lagu baru berhasil diciptakan!',
+        toastNotSaved: 'Lagu tidak tersimpan ke riwayat (penyimpanan browser penuh).',
+        toastCancelled: 'Pembuatan lagu dibatalkan.',
+        toastTimeoutOllama: 'Ollama tidak selesai dalam {sec} detik. Coba model yang lebih ringan (mis. llama3.2:1b / qwen2.5:3b) atau persingkat prompt.',
+        toastTimeoutGemini: 'Permintaan timeout ({sec} detik). Silakan coba lagi.',
+        toastGeminiBusy: 'Server Gemini sedang sibuk (high demand). Sudah dicoba ulang otomatis — silakan coba lagi 1–2 menit lagi.',
+        toastGenerateFail: 'Gagal memproses lagu: {err}',
+        toastSongDeleted: 'Lagu dihapus dari riwayat.',
+        toastHistoryEmpty: 'Riwayat masih kosong.',
+        confirmClearHistory: 'Hapus semua riwayat lagu? Tindakan ini tidak bisa dibatalkan.',
+        toastHistoryCleared: 'Semua riwayat lagu telah dihapus.',
+        toastNoSongCopy: 'Belum ada lagu untuk disalin.',
+        toastSheetCopied: 'Lembar lagu berhasil disalin!',
+        toastSheetCopyFail: 'Gagal menyalin. Coba unduh sebagai .txt.',
+        toastNoSongDownload: 'Belum ada lagu untuk diunduh.',
+        toastFileDownloaded: 'File {name} diunduh!',
+        retryBusy: 'Server Gemini sedang sibuk — mencoba lagi dalam {sec} detik… ({n}/2)',
+        errEmptyResponse: 'Respons AI kosong.',
+        errInvalidJson: 'Respons AI bukan JSON valid (kemungkinan terpotong). Coba lagi atau persingkat prompt.',
+        errGeminiBlocked: 'Respons Gemini diblokir: {reason}',
+        errGeminiEmpty: 'Respon Gemini kosong atau diblokir oleh filter keamanan.',
+        errRetriesExhausted: 'Gemini Error: percobaan ulang habis.',
+        errOllamaEmpty: 'Respon Ollama kosong.',
+        errOllamaHttp: 'Ollama HTTP error {status}. Pastikan Ollama berjalan dan model "{model}" sudah diunduh.',
+      },
+      en: {
+        docTitle: 'LirikKreasi — Music Composition Studio',
+        brandAria: 'LirikKreasi — go to Studio',
+        mainNavAria: 'Main navigation',
+        navStudio: 'Studio',
+        navGuideOllama: 'Ollama Guide',
+        navGuideShort: 'Guide',
+        navHistory: 'History',
+        langSwitcherAria: 'App language / Bahasa aplikasi',
+        errorLog: 'Error log',
+        themeTitle: 'Toggle dark / light mode',
+        toggleToLight: 'Switch to light mode',
+        toggleToDark: 'Switch to dark mode',
+        settingsAi: 'AI Settings',
+        songParams: 'Song Parameters',
+        musicType: '1. Music Type',
+        vocalMusic: 'Vocal + Music',
+        instrumentalTitle: 'Instrumental',
+        vocalChoice: 'Vocal Choice',
+        vocalMale: 'Male',
+        vocalFemale: 'Female',
+        vocalDuet: 'Duet (Male & Female)',
+        vocalBoy: 'Young Boy',
+        vocalGirl: 'Young Girl',
+        voiceCharacter: 'Voice Character',
+        voiceNatural: 'Natural',
+        voiceIntimate: 'Intimate',
+        voiceRaspy: 'Raspy',
+        voiceWhisper: 'Whispering',
+        voiceLoud: 'Loud',
+        voiceCustomOpt: 'Custom…',
+        customVoicePh: 'Type a custom voice character…',
+        musicGenre: '2. Music Genre',
+        genrePop: 'Modern Pop',
+        genreRock: 'Alternative Rock',
+        genreEdm: 'EDM / Melodic House',
+        genreCustomOpt: 'Other Genre (Write Your Own)',
+        customGenrePh: 'Enter a custom genre name…',
+        moodLabel: '3. Mood',
+        moodUplifting: 'Uplifting & Hopeful',
+        moodSad: 'Sad & Melancholic',
+        moodRelax: 'Relaxed & Cozy',
+        moodRomantic: 'Romantic & Sweet',
+        moodEnergy: 'Energetic & Punchy',
+        moodDark: 'Mysterious & Dramatic',
+        moodNostalgia: 'Nostalgic',
+        moodPlayful: 'Playful & Cheerful',
+        moodCustomOpt: 'Other Mood (Write Your Own)',
+        customMoodPh: 'Type a custom mood…',
+        tempoLabel: 'Song Tempo',
+        tempoAuto: 'Auto',
+        tempoSlow: 'Slow (60-80 BPM)',
+        tempoMedium: 'Medium (85-110 BPM)',
+        tempoFast: 'Fast (115-140 BPM)',
+        tempoVeryFast: 'Very Fast (145+ BPM)',
+        songTitleLabel: '4. Song Title',
+        optional: '(Optional)',
+        optional2: '(Optional)',
+        titlePh: 'Example: Rain in Your City — or leave blank',
+        extraPromptLabel: '5. Story / Extra Prompt',
+        extraPromptPh: 'Describe the theme, dominant instruments, or mood of the song…',
+        extraPromptHint: 'The shorter and clearer, the more focused the result.',
+        lyricsLangLabel: 'Lyrics Language:',
+        langId: 'Indonesian',
+        langEn: 'English',
+        langJa: 'Japanese',
+        langKo: 'Korean',
+        langTh: 'Thai',
+        langFr: 'French',
+        langIt: 'Italian',
+        langPt: 'Portuguese',
+        createSong: 'Create Song Now',
+        generating: 'Creating…',
+        maxCharsResult: 'Result max. 3,000 characters',
+        studioReady: 'Studio Ready',
+        studioReadyDesc: 'Set the song parameters in the form panel, then press <strong>Create Song Now</strong>. Results are capped at 3,000 characters.',
+        composing: 'Composing Your Song…',
+        loadPhrase1: 'Mapping chord progressions & time signatures…',
+        loadPhrase2: 'Weaving poetic verses & rhymes…',
+        loadPhrase3: 'Arranging song structure & instruments…',
+        loadPhraseOllama: 'The local model is thinking — this can take a few minutes on CPU…',
+        cancelBtn: 'Cancel',
+        charsWord: 'characters',
+        truncatedNote: 'Truncated to ≤ 3,000 characters',
+        copySheet: 'Copy Song Sheet',
+        downloadTxt: 'Download .txt',
+        metaKey: 'Key',
+        metaTempo: 'Tempo',
+        metaTime: 'Time Signature',
+        metaVibe: 'Vibe',
+        songDetailAria: 'Song details',
+        tabSongChords: 'Song & Chords',
+        tabInstruments: 'Instruments',
+        tabMeaning: 'Meaning',
+        instrumentsTitle: 'Recommended Instrument Setup',
+        mixingTipsTitle: 'Mixing & Recording Tips',
+        storyTitle: 'Song Story & Background',
+        dynamicsTitle: 'Emotional Dynamics',
+        guideEyebrow: 'Local AI Guide',
+        guideHeading: 'How to Install & Run Ollama on Your PC',
+        guideIntro: 'With Ollama, you can run the song-making AI <strong>100% offline, free, and with no API quota limits</strong> right on your computer.',
+        chooseOsAria: 'Choose operating system',
+        guideWin1: 'Download the official Ollama installer for Windows at <a href="https://ollama.com/download/windows" target="_blank" rel="noopener noreferrer">ollama.com/download/windows</a>.',
+        guideWin2: 'Run the <span class="code-inline">OllamaSetup.exe</span> file until it finishes. The Ollama icon will appear in the System Tray (bottom right corner).',
+        guideWin3: '<strong>Important (so the browser can access Ollama):</strong> open <em>Command Prompt (CMD)</em> or <em>PowerShell</em>, then run the following command to allow connections from the browser:\n              <pre class="code-block">setx OLLAMA_ORIGINS "*"</pre>\n              After that, quit the Ollama app from the System Tray (right-click &gt; Quit Ollama), then open Ollama again.\n            ',
+        guideWin4: 'Download a lightweight model via CMD/PowerShell:\n              <pre class="code-block">ollama pull llama3.2:3b</pre>\n            ',
+        guideLinux1: 'Open a Terminal, then install Ollama with this official one-line command:\n              <pre class="code-block">curl -fsSL https://ollama.com/install.sh | sh</pre>\n            ',
+        guideLinux2: '<strong>Important (so the browser can access Ollama):</strong> run the Ollama server with CORS permission:\n              <pre class="code-block">OLLAMA_ORIGINS="*" ollama serve</pre>\n            ',
+        guideLinux3: 'Open a new Terminal tab, then download a lightweight model:\n              <pre class="code-block">ollama pull llama3.2:3b</pre>\n            ',
+        guideMac1: 'Download Ollama for macOS at <a href="https://ollama.com/download/mac" target="_blank" rel="noopener noreferrer">ollama.com/download/mac</a>.',
+        guideMac2: 'Extract the zip file and move the <strong>Ollama</strong> app to the <em>Applications</em> folder, then launch it.',
+        guideMac3: '<strong>Important (so the browser can access Ollama):</strong> open the <em>Terminal</em> app and run the command:\n              <pre class="code-block">launchctl setenv OLLAMA_ORIGINS "*"</pre>\n              Then quit the Ollama app from the top menu bar and open it again.\n            ',
+        guideMac4: 'Download a lightweight model via Terminal:\n              <pre class="code-block">ollama pull llama3.2:3b</pre>\n            ',
+        guideAndroidNote: '<strong>Note:</strong> On Android, Ollama runs through the <strong>Termux</strong> terminal app. A phone with at least 6–8 GB of RAM is recommended, along with an ultra-lightweight model such as <span class="code-inline">llama3.2:1b</span>.',
+        guideAndroid1: 'Download and install the latest <strong>Termux</strong> app from <a href="https://f-droid.org/en/packages/com.termux/" target="_blank" rel="noopener noreferrer">F-Droid</a> or the official Termux GitHub (avoid the Play Store version as it is outdated).',
+        guideAndroid2: 'Open Termux, then update packages and install Ollama:\n              <pre class="code-block">pkg update &amp;&amp; pkg upgrade -y\npkg install ollama -y</pre>\n            ',
+        guideAndroid3: '<strong>Important (so your phone browser can access Ollama):</strong> run the server with CORS permission:\n              <pre class="code-block">OLLAMA_ORIGINS="*" ollama serve</pre>\n            ',
+        guideAndroid4: 'Open a new session/tab in Termux (swipe from the left edge of the screen and tap <em>New Session</em>), then download an ultra-lightweight model:\n              <pre class="code-block">ollama pull llama3.2:1b</pre>\n            ',
+        guideAndroid5: 'Leave Termux running in the background, then open <strong>LirikKreasi</strong> in your phone browser and choose <strong>Local Ollama</strong> in the Kreasi Studio Settings (main menu).',
+        guideModelsTitle: 'Recommended Lightweight AI Models (4–8 GB RAM)',
+        size20: '~2.0 GB',
+        size19: '~1.9 GB',
+        size16: '~1.6 GB',
+        size13: '~1.3 GB',
+        modelDesc1: 'Very balanced, fast, and smart enough to craft lyrics and clean JSON output.',
+        modelDesc2: 'Excellent at following structured instructions and producing creative vocabulary.',
+        modelDesc3: 'A super-lightweight model from Google, suitable for laptops or PCs with standard specs.',
+        modelDesc4: 'The lightest and fastest, perfect for devices with limited RAM or Android phones.',
+        historyTitle: 'Saved Song History',
+        historyDesc: 'Every song you create is saved automatically in this browser.',
+        clearAll: 'Delete All',
+        historyEmpty: 'No songs saved in history yet.',
+        footerSuffix: 'by Budijoi — creations max. 3,000 characters',
+        settingsTitle: 'AI Engine Settings',
+        settingsSubtitle: 'Choose Gemini (cloud) or Ollama (local)',
+        closeSettingsAria: 'Close settings',
+        selectEngine: 'Select Processing Engine:',
+        geminiDesc: 'Cloud API (Fast)',
+        ollamaTitle: 'Local Ollama',
+        ollamaDesc: 'Offline on your PC',
+        geminiHowto: '<strong style="color:var(--text)">How to get a Gemini API Key:</strong><br>\n          Sign in to <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" style="color:var(--accent-text);font-weight:600">Google AI Studio</a>, click <strong style="color:var(--text)">Create API key</strong>, then copy the key starting with <span class="code-inline">AIzaSy…</span>',
+        geminiKeyLabel: 'Gemini API Key',
+        showApiKey: 'Show API key',
+        hideApiKey: 'Hide API key',
+        selectGeminiModel: 'Select Gemini Model',
+        geminiModel1: 'gemini-3.5-flash-lite — Fast & lightweight (recommended)',
+        geminiModel2: 'gemini-4-hydrogen — Balanced & latest',
+        geminiModel3: 'gemini-4-neon — High quality',
+        ollamaStatusTitle: 'Ollama Status',
+        ollamaStatusDesc: 'Click Re-detect to check',
+        redetect: 'Re-detect',
+        ollamaUrlLabel: 'Ollama Server URL',
+        ollamaInstalledModels: 'Models Installed on PC',
+        ollamaModelName: 'Ollama Model Name',
+        resetDefault: 'Reset Default',
+        saveSettings: 'Save Settings',
+        ollamaDetecting: 'Detecting Ollama…',
+        ollamaContacting: 'Contacting {url}',
+        ollamaDetected: 'Ollama Detected & Active',
+        ollamaModelsAvailable: '{count} model(s) available on your PC.',
+        ollamaNotDetected: 'Ollama Not Detected',
+        ollamaNotDetectedDesc: 'Make sure Ollama is running. See the Ollama Guide tab for browser permission (OLLAMA_ORIGINS).',
+        ollamaDetectionSource: 'Ollama Detection',
+        errorTitle: 'Error Log',
+        errorSubtitle: 'Showing up to the last 50 errors',
+        closeErrorAria: 'Close error log',
+        copyAll: 'Copy All',
+        clearLog: 'Clear Log',
+        closeBtn: 'Close',
+        noErrors: 'No errors recorded.',
+        systemWord: 'System',
+        errorOccurred: 'An error occurred',
+        musicWord: 'Music',
+        deleteBtn: 'Delete',
+        openStudioBtn: 'Open in Studio',
+        badgeVocal: 'Vocal + Music',
+        badgeInstrumental: 'Instrumental',
+        defaultGenre: 'Modern',
+        defaultMood: 'Expressive',
+        defaultTitle: 'New Musical Work',
+        untitledSong: 'Untitled',
+        originalComposition: 'Original composition',
+        vocalInfo: 'Vocals: {vocal} • Voice character: {voice}',
+        chordLabel: 'Chord: {chord}',
+        sectionFallback: 'Section',
+        noSections: 'The AI returned no song sections. Please try again.',
+        noInstruments: 'No instrument data.',
+        sheetTitle: 'TITLE',
+        sheetSubtitle: 'SUBTITLE',
+        sheetType: 'TYPE',
+        sheetGenre: 'GENRE',
+        sheetMood: 'MOOD',
+        sheetVocal: 'VOCAL',
+        sheetVoiceCharacter: 'VOICE CHARACTER',
+        sheetKey: 'KEY',
+        sheetTempo: 'TEMPO',
+        sheetTimeSig: 'TIME SIGNATURE',
+        sheetChord: 'Chord',
+        sheetGuide: 'Guide',
+        sheetUntitled: 'Untitled',
+        sheetSection: 'Section',
+        toastErrorsCleared: 'All error records deleted.',
+        toastNoLog: 'No log to copy.',
+        toastLogCopied: 'Error log copied!',
+        toastLogCopyFail: 'Failed to copy log.',
+        toastAiSaved: 'AI settings saved!',
+        toastAiReset: 'AI settings reset to default.',
+        toastApiKeyFirst: 'Enter your Gemini API Key first in the Kreasi Studio Settings (main menu).',
+        toastSongTruncated: 'Song created. Result capped at {max} characters.',
+        toastSongCreated: 'New song created successfully!',
+        toastNotSaved: 'Song was not saved to history (browser storage is full).',
+        toastCancelled: 'Song creation cancelled.',
+        toastTimeoutOllama: 'Ollama did not finish within {sec} seconds. Try a lighter model (e.g. llama3.2:1b / qwen2.5:3b) or shorten the prompt.',
+        toastTimeoutGemini: 'Request timed out ({sec} seconds). Please try again.',
+        toastGeminiBusy: 'The Gemini server is busy (high demand). It was retried automatically — please try again in 1–2 minutes.',
+        toastGenerateFail: 'Failed to process song: {err}',
+        toastSongDeleted: 'Song deleted from history.',
+        toastHistoryEmpty: 'History is still empty.',
+        confirmClearHistory: 'Delete all song history? This cannot be undone.',
+        toastHistoryCleared: 'All song history deleted.',
+        toastNoSongCopy: 'No song to copy yet.',
+        toastSheetCopied: 'Song sheet copied!',
+        toastSheetCopyFail: 'Copy failed. Try downloading as .txt.',
+        toastNoSongDownload: 'No song to download yet.',
+        toastFileDownloaded: 'File {name} downloaded!',
+        retryBusy: 'The Gemini server is busy — retrying in {sec} seconds… ({n}/2)',
+        errEmptyResponse: 'Empty AI response.',
+        errInvalidJson: 'AI response is not valid JSON (possibly truncated). Try again or shorten the prompt.',
+        errGeminiBlocked: 'Gemini response blocked: {reason}',
+        errGeminiEmpty: 'Gemini response is empty or blocked by the safety filter.',
+        errRetriesExhausted: 'Gemini Error: retries exhausted.',
+        errOllamaEmpty: 'Empty Ollama response.',
+        errOllamaHttp: 'Ollama HTTP error {status}. Make sure Ollama is running and the "{model}" model has been downloaded.',
+      }
+    };
+
+    function detectInitialLang() {
+      var saved = store.get(UI_LANG_STORAGE_KEY, '');
+      if (saved === 'id' || saved === 'en') return saved;
+      var nav = String((navigator && navigator.language) || 'id').toLowerCase();
+      return nav.indexOf('en') === 0 ? 'en' : 'id';
+    }
+    var currentLang = detectInitialLang();
+
+    function t(key) {
+      var dict = I18N[currentLang] || I18N.id;
+      if (dict && dict[key] != null) return dict[key];
+      if (I18N.id && I18N.id[key] != null) return I18N.id[key];
+      return key;
+    }
+    function tf(key, params) {
+      var s = String(t(key));
+      if (params) {
+        Object.keys(params).forEach(function (k) {
+          s = s.split('{' + k + '}').join(String(params[k] == null ? '' : params[k]));
+        });
+      }
+      return s;
+    }
+
+    function applyUiLang(lang) {
+      currentLang = (lang === 'en') ? 'en' : 'id';
+      store.set(UI_LANG_STORAGE_KEY, currentLang);
+      document.documentElement.lang = currentLang;
+      document.title = t('docTitle');
+      $$('[data-i18n]').forEach(function (el) { el.textContent = t(el.getAttribute('data-i18n')); });
+      // Hanya string statis terpercaya dari kamus di atas yang memakai innerHTML.
+      $$('[data-i18n-html]').forEach(function (el) { el.innerHTML = t(el.getAttribute('data-i18n-html')); });
+      $$('[data-i18n-ph]').forEach(function (el) { el.placeholder = t(el.getAttribute('data-i18n-ph')); });
+      $$('[data-i18n-aria]').forEach(function (el) { el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria'))); });
+      $$('[data-i18n-title]').forEach(function (el) { el.title = t(el.getAttribute('data-i18n-title')); });
+      $$('[data-i18n-alt]').forEach(function (el) { el.alt = t(el.getAttribute('data-i18n-alt')); });
+      $$('.lang-btn').forEach(function (btn) {
+        var active = btn.getAttribute('data-ui-lang') === currentLang;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+      var themeBtn = $('#btnToggleDarkMode');
+      if (themeBtn) {
+        themeBtn.setAttribute('aria-label', document.documentElement.classList.contains('dark') ? t('toggleToLight') : t('toggleToDark'));
+      }
+      var generatingNow = (typeof isGenerating !== 'undefined' && isGenerating);
+      if (!generatingNow) {
+        var genLabel = $('#btnGenerateLabel');
+        if (genLabel) genLabel.textContent = t('createSong');
+        var genBtn = $('#btnGenerate');
+        if (genBtn) { genBtn.setAttribute('aria-label', t('createSong')); genBtn.title = t('createSong'); }
+      }
+      if (typeof updateExtraPromptCount === 'function' && typeof extraPromptInput !== 'undefined' && extraPromptInput) {
+        updateExtraPromptCount();
+      }
+      if (typeof renderHistoryList === 'function') { try { renderHistoryList(); } catch (e) { /* daftar belum siap */ } }
+      if (typeof currentSongData !== 'undefined' && currentSongData && typeof renderSongSheet === 'function') {
+        try {
+          var activeTabBtn = document.querySelector('[data-tab-btn].active');
+          var prevTab = activeTabBtn ? activeTabBtn.getAttribute('data-tab-btn') : null;
+          renderSongSheet(currentSongData);
+          if (prevTab && typeof setActiveTab === 'function') setActiveTab(prevTab);
+        } catch (e) { /* hasil belum siap */ }
+      }
+    }
+    $$('.lang-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () { applyUiLang(btn.getAttribute('data-ui-lang')); });
+    });
+    applyUiLang(currentLang);
+
+    async function copyText(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* lanjut fallback */ }
+      }
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.left = '-9999px'; ta.style.top = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      ta.remove();
+      return ok;
+    }
+
+    function truncateText(s, max) {
+      s = String(s == null ? '' : s);
+      if (s.length <= max) return s;
+      var cut = s.slice(0, Math.max(0, max));
+      var idx = Math.max(cut.lastIndexOf('\n'), cut.lastIndexOf(' '), cut.lastIndexOf(','));
+      return (idx > max * 0.6 ? cut.slice(0, idx) : cut).trimEnd();
+    }
+
+    /* ================= Toast ================= */
+    var toastContainer = $('#toastContainer');
+    function showToast(message, type) {
+      type = type || 'success';
+      var toast = document.createElement('div');
+      toast.className = 'toast ' + type;
+      var icon = document.createElement('span');
+      icon.className = 'toast-icon';
+      icon.setAttribute('aria-hidden', 'true');
+      icon.textContent = type === 'success' ? '✓' : (type === 'error' ? '!' : 'i');
+      var msg = document.createElement('span');
+      msg.textContent = message; // textContent: pesan error tidak bisa menyuntikkan HTML
+      toast.appendChild(icon);
+      toast.appendChild(msg);
+      toastContainer.appendChild(toast);
+      requestAnimationFrame(function () { toast.classList.add('show'); });
+      setTimeout(function () {
+        toast.classList.remove('show');
+        setTimeout(function () { toast.remove(); }, 300);
+      }, 4000);
+    }
+
+    /* ================= Modal generik ================= */
+    function openModal(modal) {
+      modal.hidden = false;
+      document.body.classList.add('modal-open');
+      var target = modal.querySelector('input, select') || modal.querySelector('button:not([data-close])') || modal.querySelector('button');
+      if (target) { try { target.focus({ preventScroll: true }); } catch (e) { target.focus(); } }
+    }
+    function closeModal(modal) {
+      modal.hidden = true;
+      if (!$$('.modal:not([hidden])').length) document.body.classList.remove('modal-open');
+    }
+    $$('.modal').forEach(function (modal) {
+      modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(modal); });
+    });
+    $$('[data-close]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var modal = btn.closest('.modal');
+        if (modal) closeModal(modal);
+      });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      var open = $$('.modal:not([hidden])');
+      if (open.length) closeModal(open[open.length - 1]);
+    });
+
+    /* ================= Navigasi halaman ================= */
+    var PAGE_IDS = ['pageStudio', 'pageHistory']; // Panduan kini hanya di aplikasi utama
+    function switchPage(pageId) {
+      PAGE_IDS.forEach(function (id) { document.getElementById(id).hidden = (id !== pageId); });
+      $$('[data-page-btn]').forEach(function (btn) {
+        var active = btn.getAttribute('data-target') === pageId;
+        btn.classList.toggle('active', active);
+        if (active) btn.setAttribute('aria-current', 'page'); else btn.removeAttribute('aria-current');
+      });
+      if (pageId === 'pageHistory') renderHistoryList();
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+    $$('[data-page-btn]').forEach(function (btn) {
+      btn.addEventListener('click', function () { switchPage(btn.getAttribute('data-target')); });
+    });
+
+    /* Tab sistem operasi (Panduan) */
+    function switchOsTab(os) {
+      $$('[data-os-btn]').forEach(function (btn) {
+        btn.classList.toggle('active', btn.getAttribute('data-os-btn') === os);
+      });
+      $$('[data-os-panel]').forEach(function (panel) {
+        panel.hidden = panel.getAttribute('data-os-panel') !== os;
+      });
+    }
+    $$('[data-os-btn]').forEach(function (btn) {
+      btn.addEventListener('click', function () { switchOsTab(btn.getAttribute('data-os-btn')); });
+    });
+
+    /* ================= Error log (terpusat di aplikasi utama) ================= */
+    // Log tidak disimpan/ditampilkan di modul ini. Setiap error diteruskan ke
+    // Kreasi Studio (aplikasi utama) lewat postMessage dan dicatat di sana.
+    function logError(source, message, detail) {
+      try {
+        if (window.parent !== window) {
+          window.parent.postMessage({
+            type: 'ks:log',
+            source: 'Lirik Kreasi' + (source ? ' \u2022 ' + String(source) : ''),
+            message: String(message || t('errorOccurred')),
+            detail: detail ? String(detail) : ''
+          }, '*');
+        }
+      } catch (e) { /* abaikan */ }
+    }
+    window.addEventListener('error', function (e) {
+      if (e && e.message) logError('Runtime', e.message, (e.filename || '') + ':' + (e.lineno || ''));
+    });
+    window.addEventListener('unhandledrejection', function (e) {
+      var reason = e && e.reason;
+      logError('Promise', (reason && reason.message) || String(reason || 'Unhandled Rejection'));
+    });
+
+    /* ================= Pengaturan AI (terpusat di aplikasi utama) ================= */
+    // API key, model, dan Ollama diatur di Pengaturan Kreasi Studio (menu utama);
+    // modul ini hanya membaca nilainya dari storage yang sama. Lihat getAiConfig().
+    var activeEngineBadge = $('#activeEngineBadge');
+
+    function normalizeGeminiModel(model) {
+      model = String(model || '').trim();
+      if (VALID_GEMINI_MODELS.indexOf(model) !== -1) return model;
+      if (GEMINI_MODEL_MIGRATION[model]) return GEMINI_MODEL_MIGRATION[model];
+      if (model.indexOf('gemini-2.5-pro') === 0) return 'gemini-4-neon';
+      if (model.indexOf('gemini-2.5-flash') === 0 && model.indexOf('lite') === -1) return 'gemini-4-hydrogen';
+      return DEFAULT_GEMINI_MODEL;
+    }
+
+    function getAiConfig() {
+      var model = normalizeGeminiModel(store.get('LK_GEMINI_MODEL', DEFAULT_GEMINI_MODEL));
+      var engine = store.get('LK_AI_ENGINE', 'gemini');
+      return {
+        engine: (engine === 'ollama') ? engine : 'gemini',
+        geminiKey: store.get('GEMINI_CUSTOM_API_KEY', ''),
+        geminiModel: model,
+        ollamaUrl: (store.get('LK_OLLAMA_URL', 'http://localhost:11434') || 'http://localhost:11434').replace(/\/+$/, ''),
+        ollamaModel: store.get('LK_OLLAMA_MODEL', 'llama3.2:3b') || 'llama3.2:3b'
+      };
+    }
+    function updateAiStatusUI() {
+      var cfg = getAiConfig();
+      if (cfg.engine === 'ollama') {
+        activeEngineBadge.textContent = 'Ollama Lokal • ' + cfg.ollamaModel;
+      } else {
+        activeEngineBadge.textContent = 'Gemini • ' + cfg.geminiModel;
+      }
+    }
+
+    updateAiStatusUI();
+
+    /* ================= Kontrol formulir ================= */
+    var genreSelect = $('#genreSelect');
+    var customGenreInput = $('#customGenreInput');
+    var moodSelect = $('#moodSelect');
+    var customMoodInput = $('#customMoodInput');
+    var voiceCharacterSelect = $('#voiceCharacterSelect');
+    var customVoiceCharacterInput = $('#customVoiceCharacterInput');
+    var songTitleInput = $('#songTitleInput');
+    var extraPromptInput = $('#extraPromptInput');
+    var extraPromptCount = $('#extraPromptCount');
+    var btnGenerate = $('#btnGenerate');
+    var btnGenerateLabel = $('#btnGenerateLabel');
+
+    // Input teks kustom muncul hanya saat opsi "Custom" dipilih (genre, mood, karakter suara).
+    function syncCustomInput(selectEl, inputEl) {
+      var show = selectEl.value === 'Custom';
+      inputEl.hidden = !show;
+      inputEl.disabled = !show;
+      if (show) inputEl.focus();
+      return show;
+    }
+    // Nilai akhir untuk prompt: pakai teks kustom bila dipilih, selain itu nilai opsi itu sendiri.
+    function resolveCustomValue(selectEl, inputEl, fallback) {
+      if (selectEl.value === 'Custom') return inputEl.value.trim() || fallback;
+      return selectEl.value;
+    }
+    genreSelect.addEventListener('change', function () { syncCustomInput(genreSelect, customGenreInput); });
+    moodSelect.addEventListener('change', function () { syncCustomInput(moodSelect, customMoodInput); });
+    voiceCharacterSelect.addEventListener('change', function () { syncCustomInput(voiceCharacterSelect, customVoiceCharacterInput); });
+    syncCustomInput(genreSelect, customGenreInput);
+    syncCustomInput(moodSelect, customMoodInput);
+    syncCustomInput(voiceCharacterSelect, customVoiceCharacterInput);
+
+    function updateExtraPromptCount() {
+      var len = extraPromptInput.value.length;
+      extraPromptCount.textContent = formatNum(len) + ' / ' + formatNum(MAX_PROMPT_CHARS);
+      extraPromptCount.classList.toggle('over', len >= MAX_PROMPT_CHARS);
+    }
+    extraPromptInput.addEventListener('input', updateExtraPromptCount);
+    updateExtraPromptCount();
+
+    function updateSongTypeUI() {
+      var checked = document.querySelector('input[name="songType"]:checked');
+      var instrumental = checked && checked.value === 'instrumental';
+      $('#vocalOptionsSection').classList.toggle('is-disabled', instrumental);
+      $('#languageSection').classList.toggle('is-disabled', instrumental);
+      $('#vocalGenderSelect').disabled = instrumental;
+      $('#voiceCharacterSelect').disabled = instrumental;
+      // Input kustom karakter suara ikut nonaktif untuk instrumental (selain saat tidak dipilih).
+      customVoiceCharacterInput.disabled = instrumental || voiceCharacterSelect.value !== 'Custom';
+      $('#lyricsLangSelect').disabled = instrumental;
+    }
+    $$('input[name="songType"]').forEach(function (radio) {
+      radio.addEventListener('change', updateSongTypeUI);
+    });
+    updateSongTypeUI();
+
+    /* ================= Tab output ================= */
+    function setActiveTab(tab) {
+      $$('[data-tab-btn]').forEach(function (btn) {
+        var active = btn.getAttribute('data-tab-btn') === tab;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      $$('[data-tab-panel]').forEach(function (panel) {
+        panel.hidden = panel.getAttribute('data-tab-panel') !== tab;
+      });
+    }
+    $$('[data-tab-btn]').forEach(function (btn) {
+      btn.addEventListener('click', function () { setActiveTab(btn.getAttribute('data-tab-btn')); });
+    });
+
+    /* ================= Prompt builder ================= */
+    function buildPrompts(userConfig) {
+      var systemPrompt = 'Anda adalah seorang Komposer Musik Profesional dan Penulis Lirik (Lyricist) Kelas Dunia. ' +
+        'Tugas Anda adalah menghasilkan konsep lagu baru yang orisinal dan RINGKAS, lengkap dengan progresi akord, struktur lagu, panduan instrumen, dan analisis rasa. ' +
+        'Kembalikan HANYA JSON valid sesuai skema yang diminta tanpa teks tambahan di luar JSON.';
+      var vocalLines = userConfig.songType === 'vocal'
+        ? '\n- Pilihan Vokal: ' + userConfig.vocalGender + '\n- Karakter Suara: ' + userConfig.voiceCharacter
+        : '';
+      var promptMessage =
+        'Buatkan konsep lagu orisinal lengkap dengan spesifikasi berikut:\n' +
+        '- Tipe Karya: ' + userConfig.songType.toUpperCase() + ' (' + (userConfig.songType === 'vocal' ? 'Lagu dengan Vokal dan Lirik' : 'Komposisi Murni Instrumental') + ')' + vocalLines + '\n' +
+        '- Genre Musik: ' + userConfig.genre + '\n' +
+        '- Mood / Suasana: ' + userConfig.mood + '\n' +
+        '- Tempo yang Diinginkan: ' + userConfig.tempo + '\n' +
+        '- Judul yang Diinginkan: ' + (userConfig.title || 'Berikan judul orisinal yang paling puitis dan cocok') + '\n' +
+        '- Instruksi Khusus: ' + (userConfig.extraPrompt || 'Buat seindah dan seprofesional mungkin') + '\n' +
+        '- Bahasa Lirik: ' + userConfig.lyricsLang + '\n\n' +
+        'BATAS KERAS HASIL: Total jawaban JSON harus ringkas — target maksimal sekitar 2.500 karakter. ' +
+        'Tulis struktur maksimal 6 bagian. Setiap "content" maksimal 6 baris pendek; total semua "content" usahakan di bawah 1.800 karakter. ' +
+        '"instrumentation" maksimal 5 item pendek. "productionTips", "songMeaning", dan "dynamics" masing-masing maksimal 1–2 kalimat pendek. Jangan bertele-tele.\n\n' +
+        'Kembalikan HANYA JSON valid dengan struktur:\n' +
+        '{\n' +
+        '  "title": "Judul Lagu",\n' +
+        '  "subtitle": "Subjudul singkat",\n' +
+        '  "songType": "' + userConfig.songType + '",\n' +
+        '  "vocalGender": "' + (userConfig.songType === 'vocal' ? (userConfig.vocalGender || '') : '') + '",\n' +
+        '  "voiceCharacter": "' + (userConfig.songType === 'vocal' ? (userConfig.voiceCharacter || '') : '') + '",\n' +
+        '  "genre": "' + userConfig.genre + '",\n' +
+        '  "mood": "' + userConfig.mood + '",\n' +
+        '  "key": "C Mayor",\n' +
+        '  "bpm": 95,\n' +
+        '  "timeSignature": "4/4",\n' +
+        '  "vibeDescription": "Deskripsi suasana singkat",\n' +
+        '  "sections": [\n' +
+        '    {\n' +
+        '      "sectionName": "Intro",\n' +
+        '      "chordProgression": "C - G - Am - F",\n' +
+        '      "instrumentalGuide": "Panduan instrumen",\n' +
+        '      "content": "[C] ... [G] ..."\n' +
+        '    }\n' +
+        '  ],\n' +
+        '  "instrumentation": ["Instrumen 1", "Instrumen 2"],\n' +
+        '  "productionTips": "Tips mixing dan rekaman",\n' +
+        '  "songMeaning": "Makna lagu",\n' +
+        '  "dynamics": "Dinamika emosi lagu"\n' +
+        '}';
+      return { systemPrompt: systemPrompt, promptMessage: promptMessage };
+    }
+
+    /* Parser JSON tangguh: buang fence markdown, ambil blok {…} pertama, error jelas bila terpotong. */
+    function parseJsonResponse(text) {
+      if (!text || !String(text).trim()) throw new Error(t('errEmptyResponse'));
+      var cleaned = String(text).trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+      var start = cleaned.indexOf('{');
+      var end = cleaned.lastIndexOf('}');
+      if (start >= 0 && end > start) cleaned = cleaned.slice(start, end + 1);
+      try {
+        return JSON.parse(cleaned);
+      } catch (e) {
+        throw new Error(t('errInvalidJson'));
+      }
+    }
+
+    /* Tunggu yang bisa dibatalkan (dipakai untuk jeda retry). */
+    function waitMs(ms, signal) {
+      return new Promise(function (resolve, reject) {
+        if (signal && signal.aborted) {
+          var aborted = new Error('Aborted');
+          aborted.name = 'AbortError';
+          reject(aborted);
+          return;
+        }
+        var timer = setTimeout(function () {
+          if (signal) signal.removeEventListener('abort', onAbort);
+          resolve();
+        }, ms);
+        function onAbort() {
+          clearTimeout(timer);
+          var err = new Error('Aborted');
+          err.name = 'AbortError';
+          reject(err);
+        }
+        if (signal) signal.addEventListener('abort', onAbort, { once: true });
+      });
+    }
+
+    /* Error Gemini yang bersifat sementara: layak dicoba lagi setelah jeda. */
+    function isTransientApiError(err) {
+      if (!err || err.name === 'AbortError') return false;
+      var st = err.status || 0;
+      if (st === 429 || st === 500 || st === 502 || st === 503 || st === 504) return true;
+      var m = String(err.apiMessage || err.message || '');
+      return /high demand|overloaded|temporarily unavailable|try again later|RESOURCE_EXHAUSTED|UNAVAILABLE|INTERNAL|deadline exceeded/i.test(m);
+    }
+
+    /* ================= Panggilan AI ================= */
+    async function generateSongWithGemini(userConfig, cfg, signal, onRetry) {
+      var prompts = buildPrompts(userConfig);
+      var payload = {
+        contents: [{ parts: [{ text: prompts.promptMessage }] }],
+        systemInstruction: { parts: [{ text: prompts.systemPrompt }] },
+        generationConfig: {
+          responseMimeType: 'application/json',
+          maxOutputTokens: 1800, // cukup untuk hasil ≤3.000 karakter + overhead JSON
+          temperature: 0.8
+        }
+      };
+
+      async function attemptWithModel(modelName) {
+        var apiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/' +
+          encodeURIComponent(modelName) + ':generateContent?key=' + encodeURIComponent(cfg.geminiKey.trim());
+        var response = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          signal: signal
+        });
+        var result = await response.json().catch(function () { return {}; });
+        if (!response.ok) {
+          var errMsg = (result && result.error && result.error.message) || ('HTTP ' + response.status);
+          var apiErr = new Error('Gemini Error: ' + errMsg);
+          apiErr.status = response.status;
+          apiErr.apiMessage = errMsg;
+          // Hormati jeda yang diminta server (header Retry-After / RetryInfo) untuk retry.
+          apiErr.retryAfterMs = 0;
+          try {
+            var ra = response.headers && response.headers.get ? response.headers.get('retry-after') : null;
+            var raSecs = ra ? parseFloat(ra) : NaN;
+            if (isFinite(raSecs)) apiErr.retryAfterMs = raSecs * 1000;
+          } catch (e) { /* abaikan */ }
+          if (!apiErr.retryAfterMs && result && result.error && Array.isArray(result.error.details)) {
+            for (var di = 0; di < result.error.details.length; di++) {
+              var det = result.error.details[di];
+              if (det && det.retryDelay) {
+                var detSecs = parseFloat(det.retryDelay);
+                if (isFinite(detSecs)) { apiErr.retryAfterMs = detSecs * 1000; break; }
+              }
+            }
+          }
+          throw apiErr;
+        }
+        var candidate = result.candidates && result.candidates[0];
+        var parts = candidate && candidate.content && Array.isArray(candidate.content.parts) ? candidate.content.parts : [];
+        var text = parts.map(function (p) { return p.text || ''; }).join('');
+        if (!text) {
+          var reason = result.promptFeedback && result.promptFeedback.blockReason;
+          throw new Error(reason ? tf('errGeminiBlocked', { reason: reason }) : t('errGeminiEmpty'));
+        }
+        return parseJsonResponse(text);
+      }
+
+      // Retry otomatis khusus error sementara (high demand / 503 / 429 / 5xx):
+      // maksimal 3 percobaan dengan jeda yang menghormati Retry-After server.
+      async function attemptWithRetries(modelName) {
+        var delays = [3000, 8000];
+        for (var attempt = 0; attempt < 3; attempt++) {
+          try {
+            return await attemptWithModel(modelName);
+          } catch (err) {
+            if (signal && signal.aborted) throw err;
+            if (!isTransientApiError(err) || attempt === 2) throw err;
+            var wait = (err.retryAfterMs && err.retryAfterMs > 0)
+              ? Math.min(Math.max(err.retryAfterMs, 1000), 60000)
+              : delays[attempt];
+            if (typeof onRetry === 'function') {
+              onRetry(tf('retryBusy', { sec: Math.round(wait / 1000), n: attempt + 1 }));
+            }
+            await waitMs(wait, signal);
+          }
+        }
+        throw new Error(t('errRetriesExhausted'));
+      }
+
+      var requestedModel = normalizeGeminiModel(cfg.geminiModel);
+      try {
+        return await attemptWithRetries(requestedModel);
+      } catch (err) {
+        // Batal/timeout oleh pengguna: jangan coba lagi.
+        if (signal && signal.aborted) throw err;
+        // Self-healing bila model terpilih ternyata sudah tidak tersedia
+        // untuk akun ini (mis. "no longer available to new users" / 404):
+        // ingat model pengganti dan coba sekali lagi, bukan langsung gagal.
+        var msg = String((err && (err.apiMessage || err.message)) || '');
+        var modelUnavailable = /no longer available|no longer supported|not found|NOT_FOUND|not supported/i.test(msg) || (err && err.status === 404);
+        if (modelUnavailable && requestedModel !== DEFAULT_GEMINI_MODEL) {
+          store.set('LK_GEMINI_MODEL', DEFAULT_GEMINI_MODEL);
+          cfg.geminiModel = DEFAULT_GEMINI_MODEL;
+          updateAiStatusUI();
+          return attemptWithRetries(DEFAULT_GEMINI_MODEL);
+        }
+        throw err;
+      }
+    }
+
+    async function generateSongWithOllama(userConfig, cfg, signal) {
+      var prompts = buildPrompts(userConfig);
+      var cleanUrl = cfg.ollamaUrl.replace(/\/+$/, '');
+      var response = await fetch(cleanUrl + '/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: cfg.ollamaModel,
+          format: 'json',
+          stream: false,
+          keep_alive: '10m',
+          options: { temperature: 0.8, num_predict: 1200, num_ctx: 4096 },
+          messages: [
+            { role: 'system', content: prompts.systemPrompt },
+            { role: 'user', content: prompts.promptMessage }
+          ]
+        }),
+        signal: signal
+      });
+      if (!response.ok) throw new Error(tf('errOllamaHttp', { status: response.status, model: cfg.ollamaModel }));
+      var data = await response.json();
+      var text = data && data.message ? data.message.content : '';
+      if (!text) throw new Error(t('errOllamaEmpty'));
+      return parseJsonResponse(text);
+    }
+
+    /* ================= Batas 3.000 karakter untuk hasil kreasi ================= */
+    function generatePlainTextSheet(data) {
+      if (!data) return '';
+      var lines = [];
+      lines.push('========================================');
+      lines.push(t('sheetTitle') + ': ' + String(data.title || t('sheetUntitled')).toUpperCase());
+      if (data.subtitle) lines.push(t('sheetSubtitle') + ': ' + data.subtitle);
+      lines.push(t('sheetType') + ': ' + String(data.songType || '').toUpperCase() + ' | ' + t('sheetGenre') + ': ' + (data.genre || '-') + ' | ' + t('sheetMood') + ': ' + (data.mood || '-'));
+      if (data.songType !== 'instrumental' && (data.vocalGender || data.voiceCharacter)) {
+        lines.push(t('sheetVocal') + ': ' + (data.vocalGender || '-') + ' | ' + t('sheetVoiceCharacter') + ': ' + (data.voiceCharacter || '-'));
+      }
+      lines.push(t('sheetKey') + ': ' + (data.key || '-') + ' | ' + t('sheetTempo') + ': ' + (data.bpm || '-') + ' BPM | ' + t('sheetTimeSig') + ': ' + (data.timeSignature || '-'));
+      lines.push('========================================');
+      lines.push('');
+      if (Array.isArray(data.sections)) {
+        data.sections.forEach(function (sec) {
+          lines.push('--- [ ' + String(sec.sectionName || t('sheetSection')).toUpperCase() + ' ] ---');
+          lines.push(t('sheetChord') + ': ' + (sec.chordProgression || '-'));
+          if (sec.instrumentalGuide) lines.push(t('sheetGuide') + ': ' + sec.instrumentalGuide);
+          lines.push('');
+          lines.push(String(sec.content || ''));
+          lines.push('');
+        });
+      }
+      return lines.join('\n');
+    }
+
+    function enforceResultLimit(data) {
+      var d = data || {};
+      if (!Array.isArray(d.sections)) d.sections = [];
+      function sheetLength() { return generatePlainTextSheet(d).length; }
+      if (sheetLength() <= MAX_RESULT_CHARS) return { data: d, truncated: false };
+
+      // 1) Persingkat field teks panjang.
+      d.title = truncateText(d.title, 80);
+      d.subtitle = truncateText(d.subtitle, 100);
+      d.genre = truncateText(d.genre, 60);
+      d.mood = truncateText(d.mood, 80);
+      d.vibeDescription = truncateText(d.vibeDescription, 100);
+      d.productionTips = truncateText(d.productionTips, 300);
+      d.songMeaning = truncateText(d.songMeaning, 300);
+      d.dynamics = truncateText(d.dynamics, 300);
+
+      // 2) Pangkas "content" bagian terpanjang berulang kali sampai ≤ batas.
+      var guard = 0;
+      while (sheetLength() > MAX_RESULT_CHARS && guard++ < 300) {
+        var idx = -1, maxLen = 0;
+        d.sections.forEach(function (sec, i) {
+          var len = String(sec.content || '').length;
+          if (len > maxLen) { maxLen = len; idx = i; }
+        });
+        if (idx < 0 || maxLen === 0) break;
+        var excess = sheetLength() - MAX_RESULT_CHARS;
+        var remove = Math.min(maxLen, Math.max(40, excess + 10));
+        d.sections[idx].content = truncateText(d.sections[idx].content || '', maxLen - remove);
+      }
+
+      // 3) Bila masih lewat, buang bagian dari belakang (sisakan minimal 1).
+      while (sheetLength() > MAX_RESULT_CHARS && d.sections.length > 1) d.sections.pop();
+
+      // 4) Jalan terakhir: potong tajam bagian terakhir + field header.
+      if (sheetLength() > MAX_RESULT_CHARS && d.sections.length === 1) {
+        var over = sheetLength() - MAX_RESULT_CHARS;
+        var c = String(d.sections[0].content || '');
+        d.sections[0].content = truncateText(c, Math.max(0, c.length - over - 10));
+      }
+      if (sheetLength() > MAX_RESULT_CHARS) {
+        d.subtitle = truncateText(d.subtitle, 40);
+        d.title = truncateText(d.title, 40);
+        d.genre = truncateText(d.genre, 30);
+        d.mood = truncateText(d.mood, 40);
+        d.vibeDescription = truncateText(d.vibeDescription, 40);
+      }
+      return { data: d, truncated: true };
+    }
+
+    /* ================= Riwayat ================= */
+    var currentSongData = null;
+    var currentTruncated = false;
+
+    function getSongHistory() {
+      try {
+        var parsed = JSON.parse(store.get('LK_SONG_HISTORY', '[]'));
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) { return []; }
+    }
+    function saveSongToHistory(songData) {
+      var history = getSongHistory();
+      history.unshift({ id: Date.now(), createdAt: new Date().toLocaleString(localeTag()), data: songData });
+      history = history.slice(0, 50);
+      // Bila kuota localStorage penuh, kurangi isi secara bertahap — jangan menggagalkan hasil.
+      while (history.length > 0) {
+        if (store.set('LK_SONG_HISTORY', JSON.stringify(history))) { updateHistoryBadge(); return true; }
+        history = history.slice(0, Math.floor(history.length / 2));
+      }
+      updateHistoryBadge();
+      return false;
+    }
+    function updateHistoryBadge() {
+      var count = getSongHistory().length;
+      $$('.history-badge').forEach(function (badge) {
+        badge.textContent = count > 99 ? '99+' : String(count);
+        badge.hidden = count === 0;
+      });
+    }
+    function renderHistoryList() {
+      var history = getSongHistory();
+      var container = $('#historyListContainer');
+      container.innerHTML = '';
+      $('#historyEmptyState').hidden = history.length !== 0;
+      history.forEach(function (item) {
+        var data = item.data || {};
+        var card = document.createElement('div');
+        card.className = 'history-card';
+
+        var top = document.createElement('div');
+        var genre = document.createElement('span');
+        genre.className = 'badge-pill';
+        genre.textContent = data.genre || t('musicWord');
+        var when = document.createElement('span');
+        when.className = 'when';
+        when.textContent = item.createdAt || '';
+        top.className = 'row';
+        top.appendChild(genre); top.appendChild(when);
+
+        var title = document.createElement('h4');
+        title.textContent = data.title || t('untitledSong');
+        var sub = document.createElement('p');
+        sub.textContent = data.subtitle || data.vibeDescription || '';
+
+        var actions = document.createElement('div');
+        actions.className = 'actions';
+        var btnDelete = document.createElement('button');
+        btnDelete.type = 'button';
+        btnDelete.className = 'btn btn-danger-ghost btn-sm';
+        btnDelete.textContent = t('deleteBtn');
+        var btnOpen = document.createElement('button');
+        btnOpen.type = 'button';
+        btnOpen.className = 'btn btn-soft btn-sm';
+        btnOpen.style.background = 'var(--accent)';
+        btnOpen.style.color = '#fff';
+        btnOpen.textContent = t('openStudioBtn');
+        btnDelete.addEventListener('click', function () {
+          var updated = getSongHistory().filter(function (h) { return h.id !== item.id; });
+          store.set('LK_SONG_HISTORY', JSON.stringify(updated));
+          updateHistoryBadge();
+          renderHistoryList();
+          showToast(t('toastSongDeleted'), 'info');
+        });
+        btnOpen.addEventListener('click', function () {
+          renderSongSheet(item.data);
+          switchPage('pageStudio');
+        });
+        actions.appendChild(btnDelete);
+        actions.appendChild(btnOpen);
+
+        card.appendChild(top);
+        card.appendChild(title);
+        card.appendChild(sub);
+        card.appendChild(actions);
+        container.appendChild(card);
+      });
+    }
+    $('#btnClearHistory').addEventListener('click', function () {
+      if (getSongHistory().length === 0) { showToast(t('toastHistoryEmpty'), 'info'); return; }
+      if (!window.confirm(t('confirmClearHistory'))) return;
+      store.remove('LK_SONG_HISTORY');
+      updateHistoryBadge();
+      renderHistoryList();
+      showToast(t('toastHistoryCleared'), 'info');
+    });
+    updateHistoryBadge();
+
+    /* ================= Render hasil ================= */
+    function renderSongSheet(data) {
+      currentSongData = data;
+      var d = data || {};
+
+      $('#badgeSongType').textContent = d.songType === 'instrumental' ? t('badgeInstrumental') : t('badgeVocal');
+      $('#badgeGenre').textContent = d.genre || t('defaultGenre');
+      $('#badgeMood').textContent = d.mood || t('defaultMood');
+      $('#resultSongTitle').textContent = d.title || t('defaultTitle');
+      $('#resultSongSubtitle').textContent = d.subtitle || d.vibeDescription || t('originalComposition');
+      var vocalInfoEl = $('#resultVocalInfo');
+      if (d.songType !== 'instrumental' && (d.vocalGender || d.voiceCharacter)) {
+        vocalInfoEl.textContent = tf('vocalInfo', { vocal: d.vocalGender || '-', voice: d.voiceCharacter || '-' });
+        vocalInfoEl.hidden = false;
+      } else {
+        vocalInfoEl.textContent = '';
+        vocalInfoEl.hidden = true;
+      }
+
+      $('#metaKey').textContent = d.key || 'C Mayor';
+      $('#metaBPM').textContent = (d.bpm || 100) + ' BPM';
+      $('#metaTimeSig').textContent = d.timeSignature || '4/4';
+      var vibe = d.vibeDescription || d.mood || '-';
+      var metaVibe = $('#metaVibe');
+      metaVibe.textContent = vibe;
+      metaVibe.title = vibe;
+
+      // Meter karakter dari lembar lagu yang disalin/diunduh (teks yang sama persis).
+      var charCount = generatePlainTextSheet(d).length;
+      $('#charMeterText').textContent = formatNum(charCount) + ' / ' + formatNum(MAX_RESULT_CHARS);
+      var fill = $('#charMeterFill');
+      fill.style.width = Math.min(100, (charCount / MAX_RESULT_CHARS) * 100) + '%';
+      fill.classList.toggle('near', charCount > MAX_RESULT_CHARS * 0.9);
+      $('#truncatedNote').hidden = !currentTruncated;
+
+      var container = $('#songSectionsContainer');
+      container.innerHTML = '';
+      if (Array.isArray(d.sections) && d.sections.length) {
+        d.sections.forEach(function (sec) {
+          var box = document.createElement('div');
+          box.className = 'song-section';
+
+          var head = document.createElement('div');
+          head.className = 'section-head';
+          var name = document.createElement('span');
+          name.className = 'section-name';
+          name.textContent = sec.sectionName || t('sectionFallback');
+          var chip = document.createElement('span');
+          chip.className = 'chord-chip';
+          chip.textContent = tf('chordLabel', { chord: sec.chordProgression || '-' });
+          head.appendChild(name); head.appendChild(chip);
+          box.appendChild(head);
+
+          if (sec.instrumentalGuide) {
+            var guide = document.createElement('p');
+            guide.className = 'section-guide';
+            guide.textContent = sec.instrumentalGuide;
+            box.appendChild(guide);
+          }
+
+          var content = document.createElement('div');
+          content.className = 'lyrics';
+          // Escape dulu SELURUH konten, baru beri highlight akord — tidak ada injeksi HTML dari respons AI.
+          content.innerHTML = escapeHTML(sec.content || '').replace(/\[([A-Za-z0-9#b\/+\-]{1,12})\]/g, '<span class="chord">[$1]</span>');
+          box.appendChild(content);
+
+          container.appendChild(box);
+        });
+      } else {
+        var none = document.createElement('p');
+        none.className = 'no-content';
+        none.textContent = t('noSections');
+        container.appendChild(none);
+      }
+
+      var instList = $('#instrumentList');
+      instList.innerHTML = '';
+      if (Array.isArray(d.instrumentation) && d.instrumentation.length) {
+        d.instrumentation.forEach(function (inst) {
+          var li = document.createElement('li');
+          li.textContent = String(inst);
+          instList.appendChild(li);
+        });
+      } else {
+        var liEmpty = document.createElement('li');
+        liEmpty.textContent = t('noInstruments');
+        instList.appendChild(liEmpty);
+      }
+
+      $('#productionTips').textContent = d.productionTips || '-';
+      $('#songMeaning').textContent = d.songMeaning || '-';
+      $('#dynamicsDesc').textContent = d.dynamics || '-';
+
+      $('#outputLoadingState').hidden = true;
+      $('#outputEmptyState').hidden = true;
+      $('#outputCard').hidden = false;
+      setActiveTab('structure');
+    }
+
+    /* ================= Submit formulir ================= */
+    var isGenerating = false;
+    var currentController = null;
+    var cancelReason = null;
+
+    $('#btnCancelGenerate').addEventListener('click', function () {
+      if (currentController) { cancelReason = 'user'; currentController.abort(); }
+    });
+
+    $('#songForm').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      if (isGenerating) return;
+      var cfg = getAiConfig();
+      if (cfg.engine === 'gemini' && !cfg.geminiKey.trim()) {
+        showToast(t('toastApiKeyFirst'), 'error');
+        // Pengaturan AI terpusat di aplikasi utama — minta shell membuka panelnya.
+        try { if (window.parent !== window) window.parent.postMessage('ks:open-settings', '*'); } catch (e) { /* abaikan */ }
+        return;
+      }
+
+      var songTypeEl = document.querySelector('input[name="songType"]:checked');
+      var genre = resolveCustomValue(genreSelect, customGenreInput, 'Pop Modern');
+      var mood = resolveCustomValue(moodSelect, customMoodInput, 'Semangat & Penuh Harapan (Uplifting)');
+      var voiceCharacter = resolveCustomValue(voiceCharacterSelect, customVoiceCharacterInput, 'Natural');
+      var lyricsLang = $('#lyricsLangSelect').value;
+
+      var userConfig = {
+        songType: songTypeEl ? songTypeEl.value : 'vocal',
+        genre: genre,
+        mood: mood,
+        tempo: $('#tempoSelect').value,
+        title: songTitleInput.value.trim(),
+        extraPrompt: extraPromptInput.value.trim(),
+        lyricsLang: lyricsLang || 'Bahasa Indonesia',
+        vocalGender: $('#vocalGenderSelect').value,
+        voiceCharacter: voiceCharacter
+      };
+
+      isGenerating = true;
+      cancelReason = null;
+      currentController = new AbortController();
+      var timedOut = false;
+      var timeoutMs = cfg.engine === 'ollama' ? OLLAMA_TIMEOUT_MS : GENERATE_TIMEOUT_MS;
+      var timeoutId = setTimeout(function () { timedOut = true; cancelReason = 'timeout'; currentController.abort(); }, timeoutMs);
+
+      btnGenerate.disabled = true;
+      btnGenerateLabel.textContent = t('generating');
+      btnGenerate.setAttribute('aria-label', t('generating'));
+      $('#outputEmptyState').hidden = true;
+      $('#outputCard').hidden = true;
+      var loadingEl = $('#outputLoadingState');
+      loadingEl.hidden = false;
+      $('#btnCancelGenerate').disabled = false;
+      document.getElementById('outputPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+      var phrases = [t('loadPhrase1'), t('loadPhrase2'), t('loadPhrase3')];
+      if (cfg.engine === 'ollama') phrases.push(t('loadPhraseOllama'));
+      var pIdx = 0;
+      var retryNotice = '';
+      var loadingStatusText = $('#loadingStatusText');
+      var interval = setInterval(function () {
+        if (retryNotice) { loadingStatusText.textContent = retryNotice; return; }
+        pIdx = (pIdx + 1) % phrases.length;
+        loadingStatusText.textContent = phrases[pIdx];
+      }, 1500);
+
+      try {
+        var onRetryNotice = function (msg) {
+          retryNotice = msg;
+          loadingStatusText.textContent = msg;
+        };
+        var result;
+        if (cfg.engine === 'ollama') {
+          result = await generateSongWithOllama(userConfig, cfg, currentController.signal);
+        } else {
+          result = await generateSongWithGemini(userConfig, cfg, currentController.signal, onRetryNotice);
+        }
+
+        // Tulis pilihan vokal & karakter dari formulir ke data hasil apa adanya,
+        // supaya keterangan itu selalu muncul di lirik dan ikut tersimpan ke riwayat
+        // (tidak bergantung pada AI yang mengembalikan field tersebut).
+        if (userConfig.songType === 'vocal' && result && typeof result === 'object') {
+          result.vocalGender = userConfig.vocalGender || result.vocalGender || '';
+          result.voiceCharacter = userConfig.voiceCharacter || result.voiceCharacter || '';
+        }
+
+        var limited = enforceResultLimit(result);
+        currentTruncated = limited.truncated;
+        renderSongSheet(limited.data);
+        var saved = saveSongToHistory(limited.data);
+        if (limited.truncated) {
+          showToast(tf('toastSongTruncated', { max: formatNum(MAX_RESULT_CHARS) }), 'info');
+        } else {
+          showToast(t('toastSongCreated'), 'success');
+        }
+        if (!saved) showToast(t('toastNotSaved'), 'info');
+      } catch (err) {
+        var isAbort = err && (err.name === 'AbortError' || cancelReason);
+        if (cancelReason === 'user') {
+          showToast(t('toastCancelled'), 'info');
+        } else if (timedOut || cancelReason === 'timeout') {
+          var timeoutSecs = Math.round(timeoutMs / 1000);
+          logError(cfg.engine === 'ollama' ? 'Ollama API' : 'Gemini API', tf('toastTimeoutGemini', { sec: timeoutSecs }));
+          showToast(cfg.engine === 'ollama'
+            ? tf('toastTimeoutOllama', { sec: timeoutSecs })
+            : tf('toastTimeoutGemini', { sec: timeoutSecs }), 'error');
+        } else if (isAbort) {
+          showToast(t('toastCancelled'), 'info');
+        } else {
+          logError(cfg.engine === 'ollama' ? 'Ollama API' : 'Gemini API', (err && err.message) || t('errorOccurred'), err && err.stack ? String(err.stack) : '');
+          var errText = String((err && err.message) || t('errorOccurred'));
+          showToast(cfg.engine === 'gemini' && /high demand|overloaded/i.test(errText)
+            ? t('toastGeminiBusy')
+            : tf('toastGenerateFail', { err: errText }), 'error');
+        }
+        // Pulihkan tampilan: kembalikan lagu sebelumnya bila ada, jika tidak tampilkan empty state.
+        loadingEl.hidden = true;
+        if (currentSongData) {
+          $('#outputCard').hidden = false;
+        } else {
+          $('#outputEmptyState').hidden = false;
+        }
+      } finally {
+        clearInterval(interval);
+        clearTimeout(timeoutId);
+        isGenerating = false;
+        currentController = null;
+        btnGenerate.disabled = false;
+        btnGenerateLabel.textContent = t('createSong');
+        btnGenerate.setAttribute('aria-label', t('createSong'));
+        btnGenerate.title = t('createSong');
+      }
+    });
+
+    /* ================= Salin & unduh ================= */
+    $('#btnCopySheet').addEventListener('click', async function () {
+      if (!currentSongData) { showToast(t('toastNoSongCopy'), 'info'); return; }
+      var okCopy = await copyText(generatePlainTextSheet(currentSongData));
+      showToast(okCopy ? t('toastSheetCopied') : t('toastSheetCopyFail'), okCopy ? 'success' : 'error');
+    });
+    $('#btnDownloadSheet').addEventListener('click', function () {
+      if (!currentSongData) { showToast(t('toastNoSongDownload'), 'info'); return; }
+      var filename = String(currentSongData.title || 'LirikKreasi').replace(/[^a-zA-Z0-9_-]/g, '_').replace(/^_+|_+$/g, '') || 'LirikKreasi';
+      filename += '.txt';
+      var blob = new Blob([generatePlainTextSheet(currentSongData)], { type: 'text/plain;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      showToast(tf('toastFileDownloaded', { name: filename }), 'success');
+    });
+
+    /* ================= Inisialisasi ================= */
+  </script>
+</body>
+</html>
