@@ -364,8 +364,6 @@
       border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2);
       color: var(--text); text-decoration: none;
     }
-    .ks-welcome-social:hover { border-color: var(--accent); background: var(--accent-soft); }
-    .ks-welcome-social:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .ks-welcome-social svg { width: 22px; height: 22px; color: var(--accent-strong); flex-shrink: 0; }
     .ks-welcome-hide {
       display: flex; align-items: flex-start; gap: 8px; margin-top: 16px;
@@ -481,7 +479,6 @@
     .ks-field label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
     .ks-hint { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.55; }
     .ks-hint code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--accent-strong); }
-    .ks-hint a { color: var(--accent-strong); font-weight: 600; }
     .ks-input {
       width: 100%; min-height: 48px; padding: 11px 13px;
       border-radius: 12px; border: 1px solid var(--border);
@@ -537,7 +534,6 @@
     .ks-guide-body { font-size: 14px; color: var(--muted); line-height: 1.7; margin-top: 16px; }
     .ks-guide-body h3 { font-size: 16px; font-weight: 700; color: var(--text); margin: 0 0 10px; }
     .ks-guide-body ol { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
-    .ks-guide-body a { color: var(--accent-strong); overflow-wrap: anywhere; font-weight: 600; }
     .ks-guide-body code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; overflow-wrap: anywhere; }
     .ks-code-block {
       margin-top: 6px; display: block; overflow-x: auto;
@@ -814,12 +810,12 @@
           <h3>Terhubung dengan Pembuat</h3>
           <p>Ikuti kabar terbaru dan karya-karya lainnya:</p>
           <div class="ks-welcome-socials">
-            <a class="ks-welcome-social" href="https://facebook.com/budijoi_eco" target="_blank" rel="noopener noreferrer" aria-label="Facebook budijoi_eco" title="Facebook: budijoi_eco">
+            <span class="ks-welcome-social" role="img" aria-label="Facebook budijoi_eco" title="Facebook: budijoi_eco">
               <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
-            </a>
-            <a class="ks-welcome-social" href="https://threads.com/apah_udi" target="_blank" rel="noopener noreferrer" aria-label="Threads apah_udi" title="Threads: @apah_udi">
+            </span>
+            <span class="ks-welcome-social" role="img" aria-label="Threads apah_udi" title="Threads: @apah_udi">
               <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg>
-            </a>
+            </span>
           </div>
         </div>
 
@@ -859,7 +855,7 @@
               <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
             </button>
           </div>
-          <p class="ks-hint">Dipakai Lirik Kreasi, Narasi Kreasi, dan deteksi lirik Visual Kreasi. Dapatkan di <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Google AI Studio</a>. Tersimpan aman di browser ini (localStorage).</p>
+          <p class="ks-hint">Dipakai Lirik Kreasi, Narasi Kreasi, dan deteksi lirik Visual Kreasi. Dapatkan di Google AI Studio. Tersimpan aman di browser ini (localStorage).</p>
         </div>
         <div class="ks-field">
           <label for="setGeminiModel">Model Gemini</label>
@@ -990,7 +986,7 @@
         <div class="ks-guide-content" id="ks-guide-gemini">
           <h3>Cara Mendapatkan Google Gemini API Key (Gratis)</h3>
           <ol>
-            <li>Buka situs <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Google AI Studio (aistudio.google.com)</a> dan login menggunakan akun Google Anda.</li>
+            <li>Buka situs Google AI Studio (aistudio.google.com) dan login menggunakan akun Google Anda.</li>
             <li>Klik tombol <span class="ks-kbd">Create API key</span>.</li>
             <li>Pilih project Google Cloud yang ada atau buat project baru, lalu salin API Key yang muncul (diawali dengan <code>AIzaSy...</code>).</li>
             <li>Buka <strong>Pengaturan</strong> di menu utama Kreasi Studio, tempelkan API Key tersebut, lalu klik <strong>Deteksi Model</strong> untuk memilih model Gemini yang tersedia.</li>
@@ -1000,7 +996,7 @@
         <div class="ks-guide-content" id="ks-guide-windows" hidden>
           <h3>Cara Install Ollama di Windows</h3>
           <ol>
-            <li>Unduh installer resmi dari <a href="https://ollama.com/download/windows" target="_blank" rel="noopener">ollama.com/download/windows</a> dan jalankan file <code>OllamaSetup.exe</code>.</li>
+            <li>Unduh installer resmi dari ollama.com/download/windows dan jalankan file <code>OllamaSetup.exe</code>.</li>
             <li>Buka <strong>Command Prompt (CMD)</strong> atau <strong>PowerShell</strong>, lalu unduh model AI (contoh: Llama 3):
               <span class="ks-code-block">ollama run llama3</span>
             </li>
@@ -1028,7 +1024,7 @@
         <div class="ks-guide-content" id="ks-guide-macos" hidden>
           <h3>Cara Install Ollama di macOS</h3>
           <ol>
-            <li>Unduh aplikasi Ollama untuk macOS dari <a href="https://ollama.com/download/mac" target="_blank" rel="noopener">ollama.com/download/mac</a>, ekstrak, lalu pindahkan ke folder <strong>Applications</strong>.</li>
+            <li>Unduh aplikasi Ollama untuk macOS dari ollama.com/download/mac, ekstrak, lalu pindahkan ke folder <strong>Applications</strong>.</li>
             <li>Buka Terminal dan unduh model:
               <span class="ks-code-block">ollama pull llama3</span>
             </li>
