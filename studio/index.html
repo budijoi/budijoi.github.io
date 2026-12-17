@@ -446,6 +446,31 @@
     .ks-modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
     .ks-modal-head h2 { margin: 0; font-size: 17px; font-weight: 800; }
     .ks-modal-note { font-size: 13px; color: var(--muted); margin: 12px 0 2px; line-height: 1.6; }
+
+    /* ---------- Pop-up pemberitahuan pengalihan aplikasi ---------- */
+    .ks-modal-blur {
+      background: rgba(20, 16, 12, .5);
+      -webkit-backdrop-filter: blur(10px) saturate(120%);
+      backdrop-filter: blur(10px) saturate(120%);
+    }
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+      .ks-modal-blur { background: rgba(20, 16, 12, .74); }
+    }
+    .ks-migrate-card { max-width: 460px; text-align: center; }
+    .ks-migrate-icon {
+      width: 58px; height: 58px;
+      margin: 0 auto 14px;
+      border-radius: 18px;
+      background: var(--accent-soft);
+      border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+      color: var(--accent-strong);
+      display: grid;
+      place-items: center;
+    }
+    .ks-migrate-card h2 { margin: 0 0 8px; font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
+    .ks-migrate-card p { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.65; }
+    .ks-modal-actions.ks-migrate-actions { justify-content: center; margin-top: 18px; }
+    .ks-modal-actions.ks-migrate-actions a.ks-btn { text-decoration: none; }
     .ks-set-section { margin-top: 20px; }
     .ks-set-section > h3 {
       margin: 0 0 10px; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
@@ -730,6 +755,20 @@
       <iframe class="module-frame" id="frame-visual" data-src="visual/index.html" title="Visual Kreasi" hidden></iframe>
     </section>
   </main>
+
+  <!-- ===== Modal Pemberitahuan Pengalihan ===== -->
+  <div class="ks-modal ks-modal-blur" id="migrationModal" hidden>
+    <div class="ks-modal-card ks-migrate-card" role="alertdialog" aria-modal="true" aria-labelledby="ksMigrateTitle" aria-describedby="ksMigrateDesc">
+      <div class="ks-migrate-icon" aria-hidden="true">
+        <svg class="ic-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 13v-2z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+      </div>
+      <h2 id="ksMigrateTitle">Kreasi Studio Telah Pindah</h2>
+      <p id="ksMigrateDesc">Aplikasi Kreasi Studio di alamat ini akan dinonaktifkan dan dialihkan ke alamat baru. Silakan lanjutkan berkarya dengan membuka aplikasi baru berikut:</p>
+      <div class="ks-modal-actions ks-migrate-actions">
+        <a class="ks-btn ks-btn-primary" id="btnGoNewSite" href="https://kreasiapps.github.io/kreasistudio" target="_blank" rel="noopener noreferrer">Buka Aplikasi Baru</a>
+      </div>
+    </div>
+  </div>
 
   <!-- ===== Modal Sambutan ===== -->
   <div class="ks-modal" id="welcomeModal" hidden>
@@ -1303,6 +1342,16 @@
         if (e.data === 'ks:open-settings') openSettings();
       });
 
+      /* ---------- Pop-up pemberitahuan pengalihan aplikasi ---------- */
+      // Pop-up ini sengaja tidak bisa ditutup: pengunjung hanya bisa mengklik
+      // tautan ke alamat baru (tidak ada tombol tutup, Esc, atau klik latar).
+      var migrationModalEl = document.getElementById('migrationModal');
+      function showMigrationNotice() {
+        migrationModalEl.hidden = false;
+        var goLink = document.getElementById('btnGoNewSite');
+        if (goLink) { try { goLink.focus(); } catch (e) { /* abaikan */ } }
+      }
+
       /* ---------- Pop-up sambutan ---------- */
       var welcomeModalEl = document.getElementById('welcomeModal');
       var welcomeHideCheckbox = document.getElementById('welcomeHideForever');
@@ -1586,6 +1635,7 @@
       });
       document.addEventListener('keydown', function (e) {
         if (e.key !== 'Escape') return;
+        if (!migrationModalEl.hidden) return; // pemberitahuan pengalihan tidak bisa ditutup dengan Esc
         if (!welcomeModalEl.hidden) closeWelcome();
         if (!guideModalEl.hidden) closeGuide();
         if (!logModalEl.hidden) closeLog();
@@ -1731,7 +1781,8 @@
 
       // Tampilan awal selalu menu (atau modul dari tautan #lirik/#narasi/#visual).
       routeFromHash();
-      showWelcomeIfNeeded();
+      // Pemberitahuan pengalihan tampil lebih dulu; sambutan menyusul setelah ditutup.
+      showMigrationNotice();
     })();
   </script>
 </body>
